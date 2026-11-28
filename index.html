@@ -330,7 +330,28 @@
         .ebg-btn { border: 1px solid #ccc; background: #fff; color: #333; padding: 4px 10px; font-size: 11px; border-radius: 4px; cursor: pointer; font-weight: normal; }
         .ebg-btn.active { background: #007bff; color: #fff; border-color: #007bff; font-weight: bold; }
         .tab-btn.has-erase { background: #ffe3f0; border-color: #ff007b; }
-    </style>
+    
+/* ===== AI引き継ぎ・除外（グレーアウト） ===== */
+.preview-item.excluded { background:#e9e9e9; }
+.preview-item.excluded .preview-item-img-box, .preview-item.excluded .badge { filter: grayscale(1); opacity: .35; }
+.ord-line { display:flex; align-items:center; justify-content:center; gap:3px; width:100%; position:relative; z-index:2; }
+.ex-btn { font-size:9px; padding:0 4px; border:1px solid #bbb; background:#fff; color:#555; border-radius:3px; cursor:pointer; line-height:1.5; }
+.preview-item.excluded .ex-btn { background:#007bff; color:#fff; border-color:#007bff; }
+#aiOverlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,.9); z-index:2600; padding:16px; box-sizing:border-box; overflow-y:auto; }
+.ai-panel { background:#fff; border-radius:14px; max-width:860px; margin:0 auto; padding:16px 18px 22px; box-sizing:border-box; }
+.ai-head { display:flex; justify-content:space-between; align-items:center; }
+.ai-head h2 { margin:0; font-size:18px; }
+.ai-lead { font-size:12px; color:#555; line-height:1.6; margin:8px 0 0; }
+.ai-step { border:1px solid #ddd; border-radius:10px; padding:12px; margin-top:12px; background:#fafafa; }
+.ai-step h3 { margin:0 0 6px; font-size:15px; }
+.ai-step p { margin:4px 0 8px; font-size:12px; color:#555; line-height:1.6; }
+.ai-step textarea { width:100%; box-sizing:border-box; font-size:12px; padding:6px; border:1px solid #ccc; border-radius:6px; font-family:inherit; }
+.ai-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; font-size:12px; }
+#aiSheetList { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:10px; margin-top:8px; }
+.ai-sheet img { width:100%; border:1px solid #ccc; border-radius:6px; background:#fff; display:block; }
+.ai-sheet a { display:inline-block; margin-top:4px; font-size:12px; }
+#aiApplyResult { margin-top:8px; font-size:12px; line-height:1.6; color:#0a6b2d; }
+</style>
 </head>
 <body>
 
@@ -370,6 +391,7 @@
         </div>
         <button id="openStorePreview" style="background: #28a745; color: white; font-weight: bold;" title="UIを除いた画像だけをストア掲載時に近い見た目で確認">ストア確認</button>
         <button id="openSorter" class="orange" title="検出された画像を大きな一覧で並べ替え">🔃 全表示</button>
+        <button id="openAiHandoff" style="background:#6f42c1; color:#fff; font-weight:bold;" title="スタンプをAIに見せて、選定と並び替えを手伝ってもらいます">🤖 AI引き継ぎ</button>
         <button id="saveProject" title="途中経過をJSONファイルとして保存します（あとで読み込んで続きから編集できます）">💾 途中保存</button>
         <button id="loadProject" class="secondary" title="保存したJSONファイルを読み込んで続きから編集します">📂 読込</button>
         <input type="file" id="loadProjectInput" accept=".json,application/json" style="display:none;">
@@ -409,13 +431,61 @@
 <!-- 全表示モーダル -->
 <div id="sorterOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:2000; flex-direction:column; padding:20px; box-sizing:border-box;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; color:#fff;">
-        <h2 style="margin:0;">並べ替え（一覧）</h2>
+        <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;"><h2 style="margin:0;">並べ替え（一覧）</h2><span id="sorterCount" style="font-size:14px; opacity:.9;"></span></div>
         <div style="display:flex; gap:8px; align-items:center;">
+            <button onclick="openAiHandoff()" style="background:#6f42c1; color:#fff;" title="AIに選定・並び替えを手伝ってもらいます">🤖 AI引き継ぎ</button>
             <button id="toggleDelBtn" onclick="toggleSorterDel()" style="background:#fff; color:#000;" title="画像にかぶる ✖ ボタンを一時的に隠します（完了を押すと元に戻ります）">✖を隠す</button>
             <button onclick="closeSorter()" style="background:#fff; color:#000;">完了</button>
         </div>
     </div>
     <div id="fullSorterList" class="sorter-container" style="background:#fff; border-radius:15px; padding:20px; overflow-y:auto; flex:1; display:grid;"></div>
+</div>
+
+<!-- AI引き継ぎモーダル -->
+<div id="aiOverlay">
+    <div class="ai-panel">
+        <div class="ai-head">
+            <h2>🤖 AIで選定・並び替え</h2>
+            <button onclick="closeAiHandoff()" class="secondary">閉じる</button>
+        </div>
+        <p class="ai-lead">切り出したスタンプをAIに見せて「おすすめの絞り込み」と「ストアで映える並び順」を考えてもらい、その答えをここに貼り付けて反映します。選ばれなかったスタンプは削除されず、グレーアウトされるので、あとから自分で戻したり並べ替えたりできます。</p>
+
+        <div class="ai-step">
+            <h3>① 一覧画像を作る</h3>
+            <p>番号つきの一覧画像を作ります（1枚に最大30個）。AIとのチャットに、できあがった画像をすべて添付してください。ここで付く番号が、AIの答えと対応します。</p>
+            <div class="ai-row">
+                <button id="aiMakeSheets" class="blue">一覧画像を作成</button>
+                <button id="aiDownloadAll" class="secondary" disabled>全部ダウンロード</button>
+                <span id="aiSheetInfo"></span>
+            </div>
+            <div id="aiSheetList"></div>
+        </div>
+
+        <div class="ai-step">
+            <h3>② プロンプトをコピー</h3>
+            <div class="ai-row">
+                <label>採用する個数 <input type="number" id="aiPickCount" value="40" min="1" style="width:60px; padding:3px;"></label>
+            </div>
+            <p style="margin-bottom:4px;">追加の希望（任意）例：「敬語・あいさつ系を多めに」。作品名・キャラ名・口調（方言など）を書くと、タイトルや説明文の精度が上がります</p>
+            <textarea id="aiNote" rows="2"></textarea>
+            <div class="ai-row" style="margin-top:8px;">
+                <button id="aiCopyPrompt" class="blue" disabled>プロンプトをコピー</button>
+                <span id="aiCopyMsg" style="color:#0a6b2d;"></span>
+            </div>
+            <textarea id="aiPromptText" rows="8" readonly></textarea>
+            <p style="margin-top:6px;">コピーしたプロンプトと①の画像を、AIのチャットに送ってください。</p>
+        </div>
+
+        <div class="ai-step">
+            <h3>③ AIの回答を反映する</h3>
+            <p>AIの回答をそのまま貼り付けてください（最後のJSON部分の番号を読み取ります）。反映すると、おすすめ順に並び、選ばれなかったものはグレーアウトされます。↩️で元に戻せます。</p>
+            <textarea id="aiAnswer" rows="6" placeholder="ここにAIの回答を貼り付け"></textarea>
+            <div class="ai-row" style="margin-top:8px;">
+                <button id="aiApply" class="red" disabled>反映する</button>
+            </div>
+            <div id="aiApplyResult"></div>
+        </div>
+    </div>
 </div>
 
 <!-- 画像調整モーダル -->
@@ -555,6 +625,16 @@
                 </ul>
                 <div class="help-note">💡 消した位置は元画像に対して記録されるため、あとから枠を少し動かしたり、「画像を差し替え」をしても維持されます。モード切替やカスタムサイズ変更で枠が再検出されたときはリセットされます。JSON保存にも含まれます。</div>
             </div>
+            <div class="help-section">
+                <h3>11. AIで選定・並び替え（🤖 AI引き継ぎ）</h3>
+                <p>切り出したスタンプの「取捨選択」と「ストアで映える並び順」をAIに相談し、その答えを反映できます。</p>
+                <ul>
+                    <li>① 「一覧画像を作成」で、番号つきの一覧画像（1枚30個まで）を作ります</li>
+                    <li>② 個数（例：40）を決めて「プロンプトをコピー」し、①の画像といっしょにAIのチャットへ送ります</li>
+                    <li>③ AIの回答を貼り付けて「反映する」と、おすすめ順に並び、選ばれなかったものはグレーアウトされます</li>
+                </ul>
+                <div class="help-note">💡 グレーアウトしたスタンプはZIP保存・ストア確認に含まれません。各画像の「除外／戻す」ボタンでいつでも切り替えられ、ドラッグで並べ替えもできます。反映は↩️で取り消せます。</div>
+            </div>
         </div>
     </div>
 </div>
@@ -603,7 +683,7 @@
         });
     }
     
-    let projects = [], currentIndex = 0, selectedBox = null, isDragging = false, dragMode = 'move', offset = { x: 0, y: 0 }, globalIdCounter = 0, globalOrder = [], editMode = 'emoji';
+    let projects = [], currentIndex = 0, selectedBox = null, isDragging = false, dragMode = 'move', offset = { x: 0, y: 0 }, globalIdCounter = 0, globalOrder = [], aiSnapshot = null, editMode = 'emoji';
 
     // 💡 各モードの出力サイズ設定（幅・高さ・比率）
     const SIZE_CONFIG = {
@@ -729,7 +809,7 @@
 
     upload.addEventListener('change', async (e) => {
         const files = Array.from(e.target.files);
-        projects = []; globalOrder = []; history = [];
+        projects = []; globalOrder = []; history = []; aiSnapshot = null;
         resetSpecials();
         for (let i = 0; i < files.length; i++) {
             const img = await new Promise(res => {
@@ -838,6 +918,10 @@
 function refreshPreview() {
         // 背景モードの安全ガード
         const bg = currentBgMode || 'checkerboard';
+
+        // 💡 全表示ヘッダーの「採用 ○ / 全 ○」を更新
+        const _sc = document.getElementById('sorterCount');
+        if (_sc) { const _act = globalOrder.filter(i => !i.excluded).length; _sc.textContent = `採用 ${_act} / 全 ${globalOrder.length}`; }
         
         // 💡 修正したHTMLの「globalPreview」を安全に取得します
         const mainContainer = document.getElementById('globalPreview');
@@ -845,9 +929,11 @@ function refreshPreview() {
         [mainContainer, fullSorterList].forEach(container => {
             if (!container) return; // 念のための安全ガード
             container.innerHTML = '';
+            let activeNo = 0;
             globalOrder.forEach((item, i) => {
+                const no = item.excluded ? 0 : ++activeNo;
                 const div = document.createElement('div');
-                div.className = 'preview-item';
+                div.className = 'preview-item' + (item.excluded ? ' excluded' : '');
                 div.dataset.orderId = item.orderId;
                 div.innerHTML = `
                     <span class="badge">${String(item.sourceIndex).padStart(3,'0')}</span>
@@ -857,7 +943,7 @@ function refreshPreview() {
                     
                     <div class="preview-item-img-box bg-mode-${bg}"><img src="${item.dataUrl}"></div>
                     
-                    <div style="font-size:10px; color:#007bff; font-weight:bold;">→ ${String(i+1).padStart(isStampType()?2:3,'0')}</div>
+                    <div class="ord-line" style="font-size:10px; font-weight:bold; color:${item.excluded ? '#888' : '#007bff'};"><span>${item.excluded ? '除外中' : '→ ' + String(no).padStart(isStampType()?2:3,'0')}</span><button class="ex-btn" title="${item.excluded ? '採用に戻す' : 'この画像を除外（グレーアウト）'}" onclick="toggleExclude('${item.orderId}')">${item.excluded ? '戻す' : '除外'}</button></div>
                     <div class="btn-group">
                         ${isStampType() ? `<button class="tab-btn" onclick="openSubEditor('${item.orderId}', '${item.dataUrl}', 'main')">メイン</button>` : ''}
                         <button class="tab-btn" onclick="openSubEditor('${item.orderId}', '${item.dataUrl}', 'tab')">タブ</button>
@@ -1075,7 +1161,9 @@ document.getElementById('openSorter').onclick = () => {
     document.getElementById('downloadZip').onclick = async () => {
         const zip = new JSZip();
         const padLength = isStampType() ? 2 : 3;
-        globalOrder.forEach((item, i) => {
+        const activeItems = globalOrder.filter(i => !i.excluded);
+        if (activeItems.length === 0) { alert('採用中のスタンプがありません。'); return; }
+        activeItems.forEach((item, i) => {
             zip.file(`${String(i + 1).padStart(padLength, '0')}.png`, item.dataUrl.split(',')[1], {base64: true});
         });
         if (finalTabBlob) zip.file("tab.png", finalTabBlob);
@@ -1145,7 +1233,7 @@ document.getElementById('openSorter').onclick = () => {
         
         container.style.justifyContent = 'center'; 
 
-        globalOrder.forEach((item) => {
+        globalOrder.filter(i => !i.excluded).forEach((item) => {
             const div = document.createElement('div');
             div.className = `preview-item-img-box bg-mode-${currentBgMode}`;
             
@@ -1252,6 +1340,7 @@ document.getElementById('openSorter').onclick = () => {
                 editMode,
                 customSize: { w: SIZE_CONFIG.custom.w, h: SIZE_CONFIG.custom.h },
                 bgMode: currentBgMode,
+                aiSnapshot: aiSnapshot || undefined,
                 currentIndex,
                 globalIdCounter,
                 projects: projects.map(p => ({
@@ -1261,7 +1350,7 @@ document.getElementById('openSorter').onclick = () => {
                     boxes: p.boxes.map(b => ({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, erase: (b.erase && b.erase.length) ? b.erase : undefined }))
                 })),
                 order: globalOrder.map(o => ({
-                    orderId: o.orderId, projId: o.projId, boxId: o.boxId, sourceIndex: o.sourceIndex
+                    orderId: o.orderId, projId: o.projId, boxId: o.boxId, sourceIndex: o.sourceIndex, excluded: o.excluded ? true : undefined
                 })),
                 tab: {
                     image: finalTabBlob ? await blobToDataUrl(finalTabBlob) : null,
@@ -1340,7 +1429,7 @@ document.getElementById('openSorter').onclick = () => {
                 const hit = boxMap.get(`${o.projId}:${o.boxId}`);
                 if (!hit) return null;
                 return {
-                    orderId: o.orderId, projId: o.projId, boxId: o.boxId, sourceIndex: o.sourceIndex,
+                    orderId: o.orderId, projId: o.projId, boxId: o.boxId, sourceIndex: o.sourceIndex, excluded: !!o.excluded,
                     dataUrl: getResizedDataUrl(hit.p.img, hit.b)
                 };
             }).filter(Boolean);
@@ -1357,6 +1446,8 @@ document.getElementById('openSorter').onclick = () => {
 
             const maxBoxId = Math.max(0, ...Array.from(boxMap.values()).map(v => v.b.id));
             globalIdCounter = Math.max(globalIdCounter, data.globalIdCounter || 0, maxBoxId);
+
+            aiSnapshot = Array.isArray(data.aiSnapshot) ? data.aiSnapshot : null;
 
             // タブ・メイン画像
             const tabImg = data.tab && data.tab.image, mainImg = data.main && data.main.image;
@@ -1503,6 +1594,274 @@ document.getElementById('openSorter').onclick = () => {
             refreshPreview();
         }
         closeEraser();
+    };
+
+    // ===================================================================
+    // 🤖 AI引き継ぎ（一覧画像 → プロンプト → 回答の反映）／ 除外（グレーアウト）
+    // ===================================================================
+    const AI_PER = 30, AI_COLS = 6;
+    let aiSheets = [];
+    const aiEl = id => document.getElementById(id);
+
+    function showToast(msg) {
+        const t = document.createElement('div');
+        t.textContent = msg;
+        t.style.cssText = 'position:fixed; left:50%; bottom:24px; transform:translateX(-50%); max-width:90%; background:#222; color:#fff; padding:10px 16px; border-radius:10px; font-size:13px; line-height:1.5; z-index:3000; box-shadow:0 4px 14px rgba(0,0,0,.4);';
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 8000);
+    }
+
+    // 採用／除外の切り替え（↩️で戻せる）
+    window.toggleExclude = (oid) => {
+        const it = globalOrder.find(i => i.orderId === oid);
+        if (!it) return;
+        saveState();
+        it.excluded = !it.excluded;
+        refreshPreview();
+    };
+
+    function aiModeLabel() {
+        const { w, h } = getSize();
+        if (editMode === 'emoji') return `LINE絵文字（${w}×${h}px・正方形）`;
+        if (editMode === 'stamp') return `LINEスタンプ（${w}×${h}px）`;
+        if (editMode === 'mini') return `LINEスタンプ「超小さい」規格（${w}×${h}px）`;
+        return `LINEスタンプ（カスタム ${w}×${h}px）`;
+    }
+
+    function aiBuildPrompt() {
+        const N = aiSnapshot ? aiSnapshot.length : 0;
+        let M = parseInt(aiEl('aiPickCount').value, 10) || 40;
+        M = Math.max(1, Math.min(M, N || M));
+        const cols = editMode === 'emoji' ? 8 : 4;
+        const sheetCount = Math.ceil(N / AI_PER);
+        const ranges = [];
+        for (let s = 0; s < sheetCount; s++) {
+            ranges.push(`・シート${s + 1}：No.${s * AI_PER + 1}〜No.${Math.min(N, (s + 1) * AI_PER)}`);
+        }
+        const note = aiEl('aiNote').value.trim();
+        const L = [];
+        L.push('あなたは、LINEスタンプ／LINE絵文字の販売に詳しいアドバイザーです。');
+        L.push('添付した画像は、私が作った作品の候補一覧です。1つ1つのイラストに番号（No.）が付いています。');
+        L.push('');
+        L.push('【作品の情報】');
+        L.push(`・種類：${aiModeLabel()}`);
+        L.push(`・候補の数：全${N}個（No.1〜No.${N}）`);
+        L.push(`・添付画像：${sheetCount}枚`);
+        ranges.forEach(r => L.push(r));
+        L.push('');
+        L.push('【お願い】');
+        L.push(`1. 候補の中から、ストアで買ってもらいやすい${M}個を選んでください。`);
+        L.push(`2. 選んだ${M}個を、ストアの商品ページで見栄えのする順番に並べてください。`);
+        L.push(editMode === 'emoji'
+            ? '3. タブ画像（1個）とメイン画像（4個）にふさわしいものを、No.で選んでください。'
+            : '3. タブ画像（1個）とメイン画像（1個）にふさわしいものを、No.で選んでください。');
+        L.push('4. 作品のタイトルと説明文を、日本語版と英語版の両方で考えてください。');
+        L.push('');
+        L.push('【選ぶときの観点】');
+        L.push('・日常会話で使いやすいこと（あいさつ・返事・感情表現・よく使う一言が、偏らずそろっている）');
+        L.push('・似た絵柄・似た意味のものは絞り、バリエーションが出るようにする');
+        L.push('・文字入りと絵だけのバランス、文字の読みやすさ');
+        L.push('・表情・ポーズ・色味が偏らない');
+        L.push('・小さく表示されても内容が伝わるもの');
+        L.push('');
+        L.push('【並べるときの観点】');
+        L.push(`・ストアの商品ページでは、先頭から順に横${cols}個ずつのグリッドで並びます。最初の数行がいちばん目に入ります`);
+        L.push('・先頭には、作品の魅力や個性がいちばん伝わるもの、使いやすいものを置く');
+        L.push('・同じ色味・同じ種類のものが縦横で固まらず、全体がバランスよく見えるようにする');
+        L.push('');
+        L.push('【タブ画像・メイン画像の観点】');
+        L.push('・タブ画像：チャット画面のタブに小さく表示されます。小さくても何の作品か一目で伝わる、シンプルで分かりやすいもの');
+        if (editMode === 'emoji') {
+            L.push('・メイン画像（4個）：ストアの一覧や検索結果で最初に目に入ります。作品の魅力が伝わり、4個並べたときに表情や色味に変化がありつつ統一感が出る組み合わせにする');
+        } else {
+            L.push('・メイン画像（1個）：ストアの一覧や検索結果で最初に目に入ります。作品の魅力・キャラの個性がいちばん伝わり、思わずタップしたくなるもの');
+        }
+        L.push('・できれば、採用する' + M + '個の中から選ぶ');
+        L.push('');
+        L.push('【タイトル・説明文の条件】');
+        L.push('・日本語版と英語版の両方を出す');
+        L.push('・タイトルは半角40文字以内、説明文は半角160文字以内（全角文字は2文字分として数える。日本語なら、タイトルは全角20文字・説明文は全角80文字が目安）');
+        L.push('・ストアの検索で見つけてもらいやすいよう、探す人が入力しそうな言葉（使う場面・感情・キャラクター・方言や口調・あいさつなど）を自然に入れる。キーワードの詰め込みや不自然な繰り返しは避ける');
+        L.push('・日本語・英語それぞれ、タイトルを3案、説明文を2案出し、各案に半角換算の文字数を添える');
+        L.push('・作品の内容は、画像から読み取れる範囲で考える。下の【追加の希望】に書いてある情報（キャラ名・方言など）があれば優先する');
+        if (note) {
+            L.push('');
+            L.push('【追加の希望】');
+            L.push(note);
+        }
+        L.push('');
+        L.push('【回答の形式】（必ず守ってください）');
+        L.push('・回答は次の順番で書いてください：①選んだ理由（簡潔に） ②タブ画像・メイン画像の提案（No.で） ③タイトル・説明文（日本語版→英語版） ④最後にJSON');
+        L.push('・回答の最後に、次の形式のJSONをコードブロックで1つだけ出力してください（①〜③の内容はJSONに入れず、文章で書く）');
+        L.push('');
+        L.push('```json');
+        L.push('{"order": [12, 3, 27]}');
+        L.push('```');
+        L.push('');
+        L.push(`・"order" には、採用する${M}個の番号（添付画像のNo.）を、並べたい順に書く（上の数字は書き方の例です）`);
+        L.push('・番号は重複させない。選ばなかった番号は書かない');
+        return L.join('\n');
+    }
+
+    function aiRefreshState() {
+        const has = !!aiSnapshot;
+        aiEl('aiCopyPrompt').disabled = !has;
+        aiEl('aiApply').disabled = !has;
+        aiEl('aiDownloadAll').disabled = aiSheets.length === 0;
+        aiEl('aiPromptText').value = has ? aiBuildPrompt() : '（①で一覧画像を作ると、ここにプロンプトが表示されます）';
+        aiEl('aiSheetInfo').textContent = has ? `全${aiSnapshot.length}個 / 画像${Math.ceil(aiSnapshot.length / AI_PER)}枚分の番号を記録済み` : '';
+    }
+
+    window.openAiHandoff = () => {
+        aiEl('aiOverlay').style.display = 'block';
+        aiEl('aiApplyResult').textContent = '';
+        aiRefreshState();
+    };
+    window.closeAiHandoff = () => { aiEl('aiOverlay').style.display = 'none'; };
+    aiEl('openAiHandoff').onclick = () => openAiHandoff();
+    aiEl('aiPickCount').addEventListener('input', aiRefreshState);
+    aiEl('aiNote').addEventListener('input', aiRefreshState);
+
+    // ① 番号つき一覧画像（コンタクトシート）を作る
+    aiEl('aiMakeSheets').onclick = async () => {
+        if (globalOrder.length === 0) { alert('スタンプがありません。先に画像をアップロードしてください。'); return; }
+        const btn = aiEl('aiMakeSheets');
+        btn.disabled = true; btn.textContent = '作成中…';
+        try {
+            const items = globalOrder.slice();
+            const { w: tw, h: th } = getSize();
+            const CW = 200, PAD = 12, GAP = 8, LABEL = 28, HEAD = 34;
+            const innerW = CW - 8;
+            const imgH = Math.max(20, Math.min(innerW, Math.round(innerW * th / tw)));
+            const CH = LABEL + imgH + 8;
+            const imgs = await Promise.all(items.map(it => loadImageFromSrc(it.dataUrl)));
+            const sheetCount = Math.ceil(items.length / AI_PER);
+            const sheets = [];
+            for (let s = 0; s < sheetCount; s++) {
+                const part = items.slice(s * AI_PER, (s + 1) * AI_PER);
+                const rows = Math.ceil(part.length / AI_COLS);
+                const W = PAD * 2 + AI_COLS * CW + (AI_COLS - 1) * GAP;
+                const H = HEAD + PAD + rows * CH + (rows - 1) * GAP + PAD;
+                const c = document.createElement('canvas');
+                c.width = W; c.height = H;
+                const g = c.getContext('2d');
+                g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+                g.fillStyle = '#222'; g.font = 'bold 20px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+                g.fillText(`Sheet ${s + 1}/${sheetCount}   No.${s * AI_PER + 1}-${s * AI_PER + part.length}   (total ${items.length})`, PAD, HEAD / 2 + 2);
+                part.forEach((it, k) => {
+                    const col = k % AI_COLS, row = Math.floor(k / AI_COLS);
+                    const x = PAD + col * (CW + GAP), y = HEAD + PAD + row * (CH + GAP);
+                    g.fillStyle = '#e6e9ee'; g.fillRect(x, y, CW, CH);
+                    g.fillStyle = '#2b3a55'; g.fillRect(x, y, CW, LABEL);
+                    g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
+                    g.fillText(String(s * AI_PER + k + 1), x + 8, y + LABEL / 2 + 1);
+                    const im = imgs[s * AI_PER + k];
+                    const sc = Math.min(innerW / im.width, imgH / im.height);
+                    const dw = im.width * sc, dh = im.height * sc;
+                    g.drawImage(im, x + (CW - dw) / 2, y + LABEL + 4 + (imgH - dh) / 2, dw, dh);
+                });
+                sheets.push({ dataUrl: c.toDataURL('image/png'), name: `stamp_sheet_${String(s + 1).padStart(2, '0')}.png` });
+            }
+            // 番号と画像の対応を記録（この番号でAIの回答を読み取る）
+            aiSnapshot = items.map(i => i.orderId);
+            aiSheets = sheets;
+            const list = aiEl('aiSheetList');
+            list.innerHTML = '';
+            sheets.forEach((sh, idx) => {
+                const d = document.createElement('div');
+                d.className = 'ai-sheet';
+                d.innerHTML = `<img src="${sh.dataUrl}" alt="シート${idx + 1}"><a href="${sh.dataUrl}" download="${sh.name}">⬇ シート${idx + 1}を保存（${sh.name}）</a>`;
+                list.appendChild(d);
+            });
+            aiRefreshState();
+        } catch (err) {
+            console.error(err);
+            alert('一覧画像の作成に失敗しました: ' + err.message);
+        } finally {
+            btn.disabled = false; btn.textContent = '一覧画像を作り直す';
+        }
+    };
+
+    aiEl('aiDownloadAll').onclick = async () => {
+        for (const sh of aiSheets) {
+            const a = document.createElement('a');
+            a.href = sh.dataUrl; a.download = sh.name;
+            document.body.appendChild(a); a.click(); a.remove();
+            await new Promise(r => setTimeout(r, 400));
+        }
+    };
+
+    // ② プロンプトのコピー
+    aiEl('aiCopyPrompt').onclick = async () => {
+        const ta = aiEl('aiPromptText');
+        let ok = false;
+        try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+        if (!ok) { try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch (e) {} }
+        const m = aiEl('aiCopyMsg');
+        m.textContent = ok ? 'コピーしました！' : 'コピーできませんでした。下の枠から手動でコピーしてください';
+        setTimeout(() => { m.textContent = ''; }, 4000);
+    };
+
+    // ③ AIの回答を読み取って反映
+    function aiParseAnswer(text, N) {
+        let raw = null;
+        const all = [...text.matchAll(/"order"\s*:\s*\[([^\]]*)\]/g)];
+        if (all.length) raw = all[all.length - 1][1].match(/\d+/g) || [];
+        if (!raw || raw.length === 0) {
+            const runs = text.match(/\d+(?:\s*[,、，→>・]\s*\d+){2,}/g) || [];
+            let best = [];
+            runs.forEach(r => { const n = r.match(/\d+/g); if (n.length > best.length) best = n; });
+            raw = best;
+        }
+        const seen = new Set(), order = [];
+        let invalid = 0, dup = 0;
+        raw.map(Number).forEach(n => {
+            if (!(n >= 1 && n <= N)) { invalid++; return; }
+            if (seen.has(n)) { dup++; return; }
+            seen.add(n); order.push(n);
+        });
+        return { order, invalid, dup };
+    }
+
+    aiEl('aiApply').onclick = () => {
+        const out = aiEl('aiApplyResult');
+        out.style.color = '#c0392b';
+        if (!aiSnapshot) { out.textContent = '先に①で一覧画像を作成してください。'; return; }
+        const text = aiEl('aiAnswer').value.trim();
+        if (!text) { out.textContent = 'AIの回答を貼り付けてください。'; return; }
+        const res = aiParseAnswer(text, aiSnapshot.length);
+        if (res.order.length === 0) { out.textContent = '番号を読み取れませんでした。回答の最後に {"order": [...]} の形で番号が入っているか確認してください。'; return; }
+
+        const byId = new Map(globalOrder.map(i => [i.orderId, i]));
+        const picked = []; let missing = 0;
+        res.order.forEach(n => {
+            const it = byId.get(aiSnapshot[n - 1]);
+            if (it) picked.push(it); else missing++;
+        });
+        if (picked.length === 0) { out.textContent = '該当するスタンプが見つかりませんでした（一覧作成後に削除された可能性があります）。'; return; }
+
+        saveState();   // ↩️で元に戻せるようにする
+        const pickedSet = new Set(picked), snapSet = new Set(aiSnapshot);
+        const fresh = globalOrder.filter(i => !pickedSet.has(i) && !snapSet.has(i.orderId));   // 一覧作成後に増えたもの
+        const rest = globalOrder.filter(i => !pickedSet.has(i) && snapSet.has(i.orderId));     // AIに選ばれなかったもの
+        picked.forEach(i => { i.excluded = false; });
+        fresh.forEach(i => { i.excluded = false; });
+        rest.forEach(i => { i.excluded = true; });
+        globalOrder = [...picked, ...fresh, ...rest];
+        refreshPreview();
+
+        let msg = `${picked.length}個を採用しておすすめ順に並べ、残り${rest.length}個をグレーアウトしました。`;
+        const want = parseInt(aiEl('aiPickCount').value, 10);
+        if (want && want !== picked.length) msg += `（希望は${want}個でした）`;
+        if (res.invalid) msg += `範囲外の番号${res.invalid}件は無視しました。`;
+        if (res.dup) msg += `重複${res.dup}件は無視しました。`;
+        if (missing) msg += `見つからない番号${missing}件は無視しました。`;
+        if (fresh.length) msg += `一覧作成後に増えた${fresh.length}個は採用扱いで末尾に置きました。`;
+        msg += '↩️で元に戻せます。';
+
+        closeAiHandoff();
+        aiEl('openSorter').click();   // 全表示で結果を確認
+        showToast(msg);
     };
 </script>
 </body>
