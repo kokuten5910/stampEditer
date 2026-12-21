@@ -406,7 +406,26 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 #color{width:34px;height:30px}
 #stage{padding-top:104px}
 }
+#sliceApp #fullSorterList{align-content:start}
+#sliceApp #sorterOverlay.dens-large #fullSorterList{grid-template-columns:repeat(auto-fill,minmax(140px,1fr)) !important}
+#sliceApp #sorterOverlay.dens-large .preview-item{width:auto !important;height:auto !important}
+#sliceApp #sorterOverlay.dens-large .preview-item-img-box{width:100% !important;height:110px !important}
+#sliceApp #sorterOverlay.dens-small #fullSorterList{grid-template-columns:repeat(auto-fill,minmax(76px,1fr)) !important}
+#sliceApp #sorterOverlay.dens-small .preview-item{width:auto !important;height:auto !important}
+#sliceApp #sorterOverlay.dens-small .preview-item-img-box{width:100% !important;height:52px !important}
 @media(max-width:768px){
+#sliceApp #sorterOverlay{padding:10px}
+#sliceApp #sorterOverlay>div:first-child{flex-wrap:wrap;gap:8px}
+#sliceApp #sorterOverlay h2{font-size:20px}
+#sliceApp #sorterOverlay>div:first-child button{white-space:nowrap;padding:8px 10px;font-size:13px}
+#sliceApp #fullSorterList{grid-template-columns:repeat(4,1fr) !important;gap:6px !important;padding:8px !important}
+#sliceApp #sorterOverlay.dens-large #fullSorterList{grid-template-columns:repeat(3,1fr) !important}
+#sliceApp #sorterOverlay.dens-small #fullSorterList{grid-template-columns:repeat(5,1fr) !important}
+#sliceApp #sorterOverlay.dens-small .tab-btn{font-size:8px !important;padding:2px 0 !important}
+#sliceApp #fullSorterList .preview-item{width:auto !important;height:auto !important;padding:4px !important}
+#sliceApp #fullSorterList .preview-item-img-box{width:100% !important;height:76px !important}
+#sliceApp #fullSorterList .drag-handle{height:14px;font-size:10px}
+#sliceApp #fullSorterList .tab-btn{font-size:10px !important;padding:4px 0 !important;white-space:nowrap}
 #sliceApp{overflow:auto}
 #sliceApp .preview-section{position:static}
 #sliceApp .main-container{flex:none}
@@ -424,7 +443,7 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 <div id="app">
 <div id="tools"></div>
 <div id="qbar"><button class="qb pri" id="qimp" title="画像を取り込む"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>画像</button><button class="qb" id="qhelp" title="作り方の手順"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.8.5-1.5 1-1.5 2"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>使い方</button><input type="color" id="color" value="#222222" title="描画色"><button class="qb" id="undo" title="一つ戻す"><svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5"/><path d="M4 10h9a6 6 0 010 12h-2"/></svg>戻す</button><button class="qb" id="redo" title="一つ進む"><svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5"/><path d="M20 10h-9a6 6 0 000 12h2"/></svg>進む</button><button class="qb pri" id="qc" title="確定"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>確定</button><button class="qb" id="qflip" title="左右反転" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="3 2.5"/><path d="M9 7L4 12l5 5z"/><path d="M15 7l5 5-5 5z"/></svg>左右反転</button><span id="qsel" style="display:none;gap:6px"><button class="qb" id="qcopy" title="選択範囲をコピー（Ctrl+C）"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>コピー</button><button class="qb" id="qcut" title="選択範囲を切り取り（Ctrl+X）"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 19M8 15.5L20 5"/></svg>切り取り</button><button class="qb" id="qlayer" title="選択範囲を位置そのままで新しいレイヤーに分ける"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg>新しいレイヤーへ</button><button class="qb" id="qexpand" title="選択範囲を1px広げる（枠や縁の残り対策）"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" stroke-dasharray="3 2.5"/><path d="M12 2v4M10 4l2-2 2 2M12 22v-4M10 20l2 2 2-2M2 12h4M4 10l-2 2 2 2M22 12h-4M20 10l2 2-2 2"/></svg>広げる</button><button class="qb" id="qshrink" title="選択範囲を1px狭める"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2.5"/><path d="M12 9v3M10.5 10.5L12 12l1.5-1.5M12 15v-3M10.5 13.5L12 12l1.5 1.5"/></svg>狭める</button><button class="qb pri" id="qdel" title="選択範囲を消去"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>消去</button><button class="qb" id="qdesel" title="選択解除"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>解除</button></span><button class="qb" id="qpaste" title="コピーした選択範囲を貼り付け（Ctrl+V）" style="display:none"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5a3 3 0 016 0"/><path d="M12 10v6M9.5 13.5L12 16l2.5-2.5"/></svg>貼り付け</button><button class="qb pri" id="qsave" title="透過PNGで保存"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>保存</button><button class="qb pri" id="qsend" title="今の絵を切り分けタブへシートとして送る"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 19M8 15.5L20 5"/></svg>切り分けへ送る</button><button class="qb pri" id="qreturn" title="直した1枚を切り分けに戻す" style="display:none">切り分けに戻す</button><button class="qb" id="qreturnCancel" title="直すのをやめて切り分けに戻る" style="display:none">やめる</button></div>
-<div id="stage"><div id="cv"><canvas id="view"></canvas><canvas id="ov"></canvas></div></div>
+<div id="stage"><div id="cv" style="background:#8cabd8"><canvas id="view"></canvas><canvas id="ov"></canvas></div></div>
 <div id="side"><button class="btn" id="sclose">✕ 閉じる</button>
 <fieldset data-g="brush"><legend>ブラシ・共通</legend>
 
@@ -459,7 +478,7 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 <button class="btn" id="resize">変更</button><button class="btn" data-p="370,320">スタンプ</button><button class="btn" data-p="240,240">メイン</button><button class="btn" data-p="96,74">タブ</button><button class="btn" data-p="180,180">絵文字</button>
 <label><span>表示倍率</span><input type="range" id="zoom" min="20" max="1600" value="100"></label><button class="btn" id="zout">－</button><button class="btn" id="zin">＋</button><button class="btn" id="z100">100%</button><button class="btn" id="zfit">全体表示</button><div style="opacity:.7">ホイールで拡大縮小（Shift+ホイールで横スクロール）。手のひらツールかスペース+ドラッグで移動</div>
 </fieldset>
-<fieldset data-g="bg"><legend>表示の背景（保存には影響なし）</legend><label><span>背景色</span><input type="color" id="bgc" value="#ffffff"></label><button class="btn" id="bgw">白</button><button class="btn" id="bgb">黒</button><button class="btn" id="bgt">透過（市松）</button><div id="bgs" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px"><button class="sw" data-c="#7fdfff" style="background:#7fdfff" title="水色"></button><button class="sw" data-c="#00bfff" style="background:#00bfff" title="鮮やかな水色"></button><button class="sw" data-c="#8cabd8" style="background:#8cabd8" title="LINE風の青"></button><button class="sw" data-c="#ff2bd6" style="background:#ff2bd6" title="蛍光ピンク"></button><button class="sw" data-c="#39ff14" style="background:#39ff14" title="蛍光グリーン"></button><button class="sw" data-c="#f2ff00" style="background:#f2ff00" title="蛍光イエロー"></button><button class="sw" data-c="#ff9100" style="background:#ff9100" title="蛍光オレンジ"></button><button class="sw" data-c="#9d4dff" style="background:#9d4dff" title="蛍光パープル"></button></div></fieldset>
+<fieldset data-g="bg"><legend>表示の背景（保存には影響なし）</legend><label><span>背景色</span><input type="color" id="bgc" value="#8cabd8"></label><button class="btn" id="bgw">白</button><button class="btn" id="bgb">黒</button><button class="btn" id="bgt">透過（市松）</button><div id="bgs" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px"><button class="sw" data-c="#7fdfff" style="background:#7fdfff" title="水色"></button><button class="sw" data-c="#00bfff" style="background:#00bfff" title="鮮やかな水色"></button><button class="sw" data-c="#8cabd8" style="background:#8cabd8" title="LINE風の青"></button><button class="sw" data-c="#ff2bd6" style="background:#ff2bd6" title="蛍光ピンク"></button><button class="sw" data-c="#39ff14" style="background:#39ff14" title="蛍光グリーン"></button><button class="sw" data-c="#f2ff00" style="background:#f2ff00" title="蛍光イエロー"></button><button class="sw" data-c="#ff9100" style="background:#ff9100" title="蛍光オレンジ"></button><button class="sw" data-c="#9d4dff" style="background:#9d4dff" title="蛍光パープル"></button></div></fieldset>
 <fieldset data-g="ly"><legend>レイヤー</legend><div id="lys"></div><label><span>透明度</span><input type="range" id="lop" min="0" max="100" value="100"><b id="lopv">100%</b></label>
 <button class="btn" id="ladd">＋追加</button><button class="btn" id="ldup">複製</button><button class="btn" id="lup">↑</button><button class="btn" id="ldn">↓</button><button class="btn" id="ldel">削除</button>
 <div style="margin-top:4px"><button class="btn" id="lmerge">下のレイヤーと結合</button><button class="btn" id="lmergeAll">表示中のレイヤーを結合</button></div>
@@ -560,7 +579,7 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
         <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;"><h2 style="margin:0;">並べ替え（一覧）</h2><span id="sorterCount" style="font-size:14px; opacity:.9;"></span></div>
         <div style="display:flex; gap:8px; align-items:center;">
             <button onclick="openAiHandoff()" style="background:#6f42c1; color:#fff;" title="AIに選定・並び替えを手伝ってもらいます">🤖 AI引き継ぎ</button>
-            <button id="toggleDelBtn" onclick="toggleSorterDel()" style="background:#fff; color:#000;" title="画像にかぶる ✖ ボタンを一時的に隠します（完了を押すと元に戻ります）">✖を隠す</button>
+            <button id="densityBtn" style="background:#fff; color:#000;" title="一覧の大きさを切り替える（標準→大きめ→一覧）">大きさ：標準</button><button id="toggleDelBtn" onclick="toggleSorterDel()" style="background:#fff; color:#000;" title="画像にかぶる ✖ ボタンを一時的に隠します（完了を押すと元に戻ります）">✖を隠す</button>
             <button onclick="closeSorter()" style="background:#fff; color:#000;">完了</button>
         </div>
     </div>
@@ -793,8 +812,10 @@ function expandSel(){if(!sel){$('msg').textContent='先に範囲を選択して�
 function shrinkSel(){if(!sel){$('msg').textContent='先に範囲を選択してください。';return}sel=shrinkMask(sel,1);render();$('msg').textContent='選択範囲を1px狭めました。'}function clearSel0(){push();const c=X(layers[cur].c);c.globalCompositeOperation='destination-out';c.drawImage(sel,0,0);c.globalCompositeOperation='source-over';render()}
 function doUndo(){cancelPv();commit();const s=undo.pop();if(!s)return;redo.push(snap());restore(s)}
 function addLayer(){cancelPv();commit();layers.splice(cur+1,0,{c:mk(W,H),n:'レイヤー'+(++cnt),v:true,o:1});cur++;ui();render()}
-function ui(){$('lys').innerHTML=layers.map((l,i)=>`<div class="ly ${i===cur?'on':''}" data-i="${i}"><input type="checkbox" data-v="${i}" ${l.v?'checked':''}><b>${l.n}</b></div>`).reverse().join('');$('lop').value=Math.round((layers[cur].o??1)*100);$('lopv').textContent=Math.round((layers[cur].o??1)*100)+'%';$('lmerge').disabled=cur===0;$('lmergeAll').disabled=layers.filter(l=>l.v).length<2}
-$('lys').onclick=e=>{const v=e.target.dataset.v;if(v!==undefined){layers[v].v=e.target.checked;render();return}const r=e.target.closest('.ly');if(r&&+r.dataset.i!==cur){cancelPv();commit();cur=+r.dataset.i;ui()}};
+function ui(){$('lys').innerHTML=layers.map((l,i)=>`<div class="ly ${i===cur?'on':''}" data-i="${i}"><input type="checkbox" data-v="${i}" ${l.v?'checked':''}><b data-n="${i}" title="ダブルクリックで名前を変える">${l.n}</b><button class="lyren" data-r="${i}" title="レイヤー名を変える">✎</button></div>`).reverse().join('');$('lop').value=Math.round((layers[cur].o??1)*100);$('lopv').textContent=Math.round((layers[cur].o??1)*100)+'%';$('lmerge').disabled=cur===0;$('lmergeAll').disabled=layers.filter(l=>l.v).length<2}
+function startRename(i){const b=$('lys').querySelector('b[data-n="'+i+'"]');if(!b)return;const inp=document.createElement('input');inp.value=layers[i].n;inp.style.cssText='flex:1;min-width:0;font:inherit;padding:2px 4px';b.replaceWith(inp);inp.focus();inp.select();let done=false;const fin=ok=>{if(done)return;done=true;const v=inp.value.trim();if(ok&&v)layers[i].n=v;ui()};inp.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')fin(true);else if(e.key==='Escape')fin(false)};inp.onblur=()=>fin(true);inp.onclick=e=>e.stopPropagation()}
+$('lys').ondblclick=e=>{const b=e.target.closest('b[data-n]');if(b)startRename(+b.dataset.n)};
+$('lys').onclick=e=>{const rn=e.target.dataset.r;if(rn!==undefined){startRename(+rn);return}const v=e.target.dataset.v;if(v!==undefined){layers[v].v=e.target.checked;render();return}const r=e.target.closest('.ly');if(r&&+r.dataset.i!==cur){cancelPv();commit();cur=+r.dataset.i;ui()}};
 $('lop').oninput=e=>{layers[cur].o=e.target.value/100;$('lopv').textContent=e.target.value+'%';render()};$('ladd').onclick=addLayer;$('ldup').onclick=()=>{cancelPv();commit();push();const n=cp(layers[cur].c);layers.splice(cur+1,0,{c:n,n:layers[cur].n+'のコピー',v:true,o:layers[cur].o??1});cur++;ui();render()};
 $('ldel').onclick=()=>{if(layers.length<2)return;cancelPv();commit();push();layers.splice(cur,1);cur=Math.max(0,cur-1);ui();render()};
 const mv=d=>{const j=cur+d;if(j<0||j>=layers.length)return;cancelPv();commit();push();[layers[cur],layers[j]]=[layers[j],layers[cur]];cur=j;ui();render()};
@@ -868,6 +889,7 @@ function lassoEnd(){if(!path||path.length<3){path=null;render();return}const c0=
  if(tool==='lasso'){if(sel)X(sel).drawImage(c0,0,0);else sel=c0;$('msg').textContent='囲めました。続けて囲むと選択範囲に追加されるよ。分けるなら上の「新しいレイヤーへ」、消すなら「消去」、最初からなら「解除」だよ。'}else{push();const L=layers[cur].c,lc=X(L),b=cp(L);if(tool==='lassoFill'){lc.fillStyle=$('color').value;lc.fillRect(0,0,0,0);const t=cp(c0),tc=X(t);tc.globalCompositeOperation='source-in';tc.fillStyle=$('color').value;tc.fillRect(0,0,W,H);lc.drawImage(t,0,0)}else{lc.globalCompositeOperation='destination-out';lc.drawImage(c0,0,0);lc.globalCompositeOperation='source-over'}clipSel(b)}render()}
 const pos=e=>{const r=ov.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
 ov.onpointerdown=e=>{ov.setPointerCapture(e.pointerId);if(e.pointerType==='mouse')ptrs.clear();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size>=2){if(!pinch){cancelDrag();pinch=pinchInit()}return}const p=pos(e);if(tool==='hand'||e.button===1||spaceDown){drag={pan:1,hx:e.clientX,hy:e.clientY,sl:stage.scrollLeft,st:stage.scrollTop};return}
+ if(tool!=='pick'&&layers[cur]&&!layers[cur].v){$('msg').textContent='今のレイヤー「'+layers[cur].n+'」は非表示だよ。レイヤーのチェックを入れて表示するか、表示中のレイヤーを選んでね。';return}
  if(tool!=='pick')cancelPv('フィルターのプレビューは適用せずにやめました。');
  if(tool==='brush'||tool==='eraser'||tool==='blur'){commit();push();before=cp(layers[cur].c);drag=1;last=p;stamp(p.x,p.y);clipSel(before);render()}
  else if(tool==='fill'){commit();bucket(p)}else if(tool==='pick')pickColor(p);else if(tool==='wand'){commit();wand(p,e.shiftKey)}
@@ -885,7 +907,7 @@ function alphaDist(src){const d=X(src).getImageData(0,0,W,H).data,dist=new Float
   if(x<W-1)m=Math.min(m,dist[i+1]+1);if(y<H-1)m=Math.min(m,dist[i+W]+1);
   if(x<W-1&&y<H-1)m=Math.min(m,dist[i+W+1]+SQ);if(x>0&&y<H-1)m=Math.min(m,dist[i+W-1]+SQ);dist[i]=m}
  return dist}
-function pvInput(border){if(!pv)pv={base:cp(layers[cur].c),border:false,stage:null,br:null,ct:null,dist:null,c:null};if(border)pv.border=true;
+function pvInput(border){if(layers[cur]&&!layers[cur].v){$('msg').textContent='今のレイヤー「'+layers[cur].n+'」は非表示だよ。表示してからフィルターをかけてね。';return}if(!pv)pv={base:cp(layers[cur].c),border:false,stage:null,br:null,ct:null,dist:null,c:null};if(border)pv.border=true;
  if(!pvRaf)pvRaf=requestAnimationFrame(()=>{pvRaf=0;updatePv()})}
 function updatePv(){if(!pv)return;const br=+$('br').value,ct=+$('ct').value;
  if(pv.stage===null||pv.br!==br||pv.ct!==ct){pv.br=br;pv.ct=ct;pv.stage=cp(pv.base);
@@ -1289,7 +1311,7 @@ function refreshPreview() {
                         ${isStampType() ? `<button class="tab-btn" onclick="openSubEditor('${item.orderId}', '${item.dataUrl}', 'main')">メイン</button>` : ''}
                         <button class="tab-btn" onclick="openSubEditor('${item.orderId}', '${item.dataUrl}', 'tab')">タブ</button>
                         <button class="tab-btn${hasErase(item) ? ' has-erase' : ''}" title="消しゴム（切り出し画像の端を消す）" onclick="openEraser('${item.orderId}')">🧽</button>
-                        <button class="tab-btn" title="切り分け前のシートをペイントで直す" onclick="editInPaint('${item.orderId}')">✏️直す</button>
+                        <button class="tab-btn" title="切り分け前のシートをペイントで直す" onclick="editInPaint('${item.orderId}')">直す</button>
                     </div>
                 `;
                 container.appendChild(div);
@@ -2279,11 +2301,16 @@ async function sendToSlice(){
   const img=await loadImageFromSrc(dataUrl);
   sendCount++;
   const n=addSheetImage(img,'ペイント'+sendCount+'.png');
+  // 送ったシートのレイヤーは非表示にする（次の画像を取り込むとそのレイヤーができる）
+  push();
+  layers.forEach(l=>l.v=false);
+  sel=null;fl=null;
+  ui();render();
   setAppMode('slice');
   const act=globalOrder.filter(i=>!i.excluded).length;
   showToast(n<=1
     ?`シートを追加したけど、検出は${n}個だけだよ。背景が透過できているか確認してね（合計${act}個）`
-    :`シート${projects.length}枚目を追加：${n}個検出、合計${act}個だよ。次のシートはペイントに戻って作ってね`);
+    :`シート${projects.length}枚目を追加：${n}個検出、合計${act}個だよ。送ったレイヤーは非表示にしたよ。次のシートはペイントに戻って新しい画像を取り込んでね`);
 }
 document.getElementById('qsend').onclick=sendToSlice;
 document.getElementById('sendSlice2').onclick=sendToSlice;
@@ -2417,6 +2444,15 @@ document.getElementById('qreturnCancel').onclick=()=>{
   restorePaint();setAppMode('slice');
 };
 
+const densityBtn=document.getElementById('densityBtn');
+let densityIdx=0;
+densityBtn.onclick=()=>{
+  densityIdx=(densityIdx+1)%3;
+  const ov=document.getElementById('sorterOverlay');
+  ov.classList.toggle('dens-large',densityIdx===1);
+  ov.classList.toggle('dens-small',densityIdx===2);
+  densityBtn.textContent='大きさ：'+['標準','大きめ','一覧'][densityIdx];
+};
 const studioBarEl=document.getElementById('studioBar');
 const syncBarH=()=>document.documentElement.style.setProperty('--barH',studioBarEl.offsetHeight+'px');
 syncBarH();addEventListener('resize',syncBarH);
