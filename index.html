@@ -413,6 +413,16 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 #sliceApp #sorterOverlay.dens-small #fullSorterList{grid-template-columns:repeat(auto-fill,minmax(76px,1fr)) !important}
 #sliceApp #sorterOverlay.dens-small .preview-item{width:auto !important;height:auto !important}
 #sliceApp #sorterOverlay.dens-small .preview-item-img-box{width:100% !important;height:52px !important}
+/* PC: プレビューと右パネルを詰めて、切り分け画面を広くする */
+#sliceApp .header{padding:6px 14px;margin-bottom:6px}
+#sliceApp .main-container{gap:10px}
+#sliceApp .side-panel{min-width:220px;max-width:260px;padding:10px}
+#sliceApp .preview-section{margin-top:6px;padding:6px 10px}
+#sliceApp .preview-list{min-height:0;gap:8px;padding:4px 6px 8px}
+#sliceApp .preview-list .preview-item{flex:0 0 88px !important;width:88px;height:124px;padding:4px}
+#sliceApp .preview-list .preview-item-img-box{width:76px;height:54px}
+#sliceApp .preview-list .tab-btn{font-size:8px;padding:1px 0;white-space:nowrap}
+#sliceApp .bg-btn{padding:2px 8px;font-size:10px}
 @media(max-width:768px){
 #sliceApp #sorterOverlay{padding:10px}
 #sliceApp #sorterOverlay>div:first-child{flex-wrap:wrap;gap:8px}
@@ -1379,7 +1389,7 @@ function refreshPreview() {
                         ${isStampType() ? `<button class="tab-btn" onclick="openSubEditor('${item.orderId}', '${item.dataUrl}', 'main')">メイン</button>` : ''}
                         <button class="tab-btn" onclick="openSubEditor('${item.orderId}', '${item.dataUrl}', 'tab')">タブ</button>
                         <button class="tab-btn${hasErase(item) ? ' has-erase' : ''}" title="消しゴム（切り出し画像の端を消す）" onclick="openEraser('${item.orderId}')">🧽</button>
-                        <button class="tab-btn" title="切り分け前のシートをペイントで直す" onclick="editInPaint('${item.orderId}')">直す</button>
+                        <button class="tab-btn" title="切り分け前のシートをペイントで直す" onclick="editInPaint('${item.orderId}')">✎</button>
                     </div>
                 `;
                 container.appendChild(div);
