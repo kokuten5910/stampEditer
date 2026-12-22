@@ -390,6 +390,8 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 :where(#sliceApp) .tab-btn{color:#333}
 #studioBar select{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid #ffffff55;background:#2a332e;color:#fff}
 #studioBar .modeLbl{font-size:12px;opacity:.9}
+#studioMode.attn{outline:2px solid #ffd54d;outline-offset:1px;animation:modePulse 1.2s ease-in-out infinite}
+@keyframes modePulse{50%{outline-color:#ff9800}}
 #paintApp{flex:1;min-height:0;position:relative}
 #sliceApp{flex:1;min-height:0}
 #qbar{top:calc(var(--barH,46px) + 8px)}
@@ -2312,7 +2314,9 @@ window.setAppMode=setAppMode;
 document.getElementById('tabPaint').onclick=()=>setAppMode('paint');
 document.getElementById('tabSlice').onclick=()=>setAppMode('slice');
 const studioModeSel=document.getElementById('studioMode');
-studioModeSel.onchange=()=>{
+let modeChosen=false;
+const markModeChosen=()=>{modeChosen=true;studioModeSel.classList.remove('attn')};
+studioModeSel.onchange=()=>{markModeChosen();
   const r=document.querySelector(`input[name="mode"][value="${studioModeSel.value}"]`);
   if(r&&!r.checked){r.checked=true;r.dispatchEvent(new Event('change'));}
   const cur=document.querySelector('input[name="mode"]:checked');
@@ -2320,9 +2324,13 @@ studioModeSel.onchange=()=>{
   updateStudioStatus();
 };
 document.querySelectorAll('input[name="mode"]').forEach(r=>r.addEventListener('change',()=>{
+  markModeChosen();
   const cur=document.querySelector('input[name="mode"]:checked');
   if(cur)studioModeSel.value=cur.value;
 }));
+// 作り始めの選び忘れ防止：選ぶまで「作るもの」を光らせてメッセージを出す
+studioModeSel.classList.add('attn');
+$('msg').textContent='作り始める前に、上の「作るもの」で絵文字かスタンプか選んでね。選んだら「画像」ボタンからシートを取り込んでね。';
 function updateStudioStatus(){
   const act=globalOrder.filter(i=>!i.excluded).length;
   const modeName={emoji:'絵文字',stamp:'スタンプ',mini:'超小さい',custom:'カスタム'}[editMode]||editMode;
@@ -2374,6 +2382,11 @@ function addSheetImage(img,name){
 
 let sendCount=0;
 async function sendToSlice(){
+  if(!modeChosen){
+    const modeName={emoji:'絵文字',stamp:'スタンプ',mini:'超小さい',custom:'カスタム'}[editMode]||editMode;
+    if(!confirm(`「作るもの」は今『${modeName}』になってるよ。このままで切り分けに送る？\n違うときはキャンセルして、上の「作るもの」で選び直してね。`))return;
+    markModeChosen();
+  }
   const blob=await pngBlob();
   const dataUrl=await blobToDataUrl(blob);
   const img=await loadImageFromSrc(dataUrl);
@@ -2412,24 +2425,33 @@ document.getElementById('clearSheets').onclick=()=>{
   refreshPreview();updateStudioStatus();
 };
 
+// シートの枠を作り直しても、各アイテムの並び位置（AI引き継ぎ後の順番も含む）を保つ
+function rebuildSheetItems(proj,newBoxes,keepOverride){
+  const oldBoxes=proj.boxes||[];
+  const byBox=new Map(globalOrder.filter(i=>i.projId===proj.id).map(i=>[i.boxId,i]));
+  const slots=new Map(),extras=[];
+  let maxSrc=globalOrder.reduce((m,i)=>Math.max(m,i.sourceIndex||0),0);
+  newBoxes.forEach((b,idx)=>{
+    const old=oldBoxes[idx]?byBox.get(oldBoxes[idx].id):null;
+    const item={orderId:old?old.orderId:`order_${b.id}`,projId:proj.id,boxId:b.id,
+      sourceIndex:old?old.sourceIndex:++maxSrc,
+      excluded:old?old.excluded:undefined,
+      override:keepOverride&&old?old.override:undefined,
+      dataUrl:keepOverride&&old&&old.override?old.override:getResizedDataUrl(proj.img,b)};
+    if(old)slots.set(globalOrder.indexOf(old),item);else extras.push(item);
+  });
+  const next=[];
+  globalOrder.forEach((i,gi)=>{
+    if(i.projId!==proj.id)next.push(i);
+    else if(slots.has(gi))next.push(slots.get(gi));
+  });
+  next.push(...extras);
+  globalOrder=next;
+  proj.boxes=newBoxes;
+}
 // モード変更時に並び順・除外を保ったまま枠を作り直す
 function rebuildForMode(){
-  const oldByProj=new Map();
-  globalOrder.forEach(i=>{if(!oldByProj.has(i.projId))oldByProj.set(i.projId,[]);oldByProj.get(i.projId).push(i)});
-  const next=[];
-  projects.forEach(p=>{
-    p.boxes=detectReliableRegions(p.img);
-    const old=oldByProj.get(p.id)||[];
-    p.boxes.forEach((b,idx)=>{
-      const o=old[idx];
-      next.push({orderId:`order_${b.id}`,projId:p.id,boxId:b.id,
-        sourceIndex:o?o.sourceIndex:next.length+1,
-        excluded:o?o.excluded:undefined,
-        override:o?o.override:undefined,
-        dataUrl:o&&o.override?o.override:getResizedDataUrl(p.img,b)});
-    });
-  });
-  globalOrder=next;
+  projects.forEach(p=>rebuildSheetItems(p,detectReliableRegions(p.img),true));
   refreshPreview();
 }
 window.rebuildForMode=rebuildForMode;
@@ -2496,27 +2518,30 @@ document.getElementById('qreturn').onclick=async()=>{
   let n=0;
   if(proj){
     saveState();
+    // 「画像を差し替え」と同じく、枠の場所・大きさ・並び順はそのままで画像だけ差し替える
+    // （切り分け直すと枚数が変わって順番が崩れるため）
+    const sx=img.width/proj.img.width, sy=img.height/proj.img.height;
+    if(sx!==1||sy!==1){
+      // 画像の大きさが変わっていたら、枠も同じ割合で合わせる
+      proj.boxes.forEach(b=>{
+        b.x*=sx;b.y*=sy;b.w*=sx;b.h*=sy;
+        if(b.erase)b.erase.forEach(st=>{st.size*=sx;st.points.forEach(pt=>{pt.x*=sx;pt.y*=sy})});
+      });
+    }
     proj.img=img;
-    proj.boxes=detectReliableRegions(img);
     n=proj.boxes.length;
-    // このシートのアイテムだけ、並び位置・除外・番号を保って作り直す
-    const oldItems=globalOrder.filter(i=>i.projId===proj.id);
-    const firstPos=globalOrder.findIndex(i=>i.projId===proj.id);
-    const rest=globalOrder.filter(i=>i.projId!==proj.id);
-    const rebuilt=proj.boxes.map((b,idx)=>{
-      const o=oldItems[idx];
-      return {orderId:`order_${b.id}`,projId:proj.id,boxId:b.id,
-        sourceIndex:o?o.sourceIndex:(rest.length?Math.max(...rest.map(i=>i.sourceIndex))+1:1)+idx,
-        excluded:o?o.excluded:undefined,
-        dataUrl:getResizedDataUrl(img,b)};
+    const byBox=new Map(proj.boxes.map(b=>[b.id,b]));
+    globalOrder.forEach(i=>{
+      if(i.projId===proj.id&&byBox.has(i.boxId)){
+        i.dataUrl=getResizedDataUrl(img,byBox.get(i.boxId));
+        delete i.override;
+      }
     });
-    const insertAt=firstPos<0?rest.length:Math.min(firstPos,rest.length);
-    globalOrder=[...rest.slice(0,insertAt),...rebuilt,...rest.slice(insertAt)];
     currentIndex=projects.indexOf(proj);
   }
   restorePaint();
   setAppMode('slice');updateView();refreshPreview();
-  showToast(`シートを切り分けに戻したよ（${n}個に切り分け直し）`);
+  showToast(`シートを切り分けに戻したよ（枠と並び順はそのまま、${n}個）`);
 };
 document.getElementById('qreturnCancel').onclick=()=>{
   restorePaint();setAppMode('slice');
