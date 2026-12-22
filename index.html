@@ -512,9 +512,7 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
         </div>
         <span id="customSizeInputs" style="display:none; align-items:center; gap:3px; font-size:11px; color:#555;">
             <input type="number" id="customW" value="200" min="1" style="width:48px; padding:3px; font-size:11px;" title="幅(px)">×<input type="number" id="customH" value="200" min="1" style="width:48px; padding:3px; font-size:11px;" title="高さ(px)">px
-        </span>
-        </div>
-        <input type="file" id="upload" accept="image/*" multiple title="素材シート画像を選択（複数選択可・追加されます）"><button id="clearSheets" class="secondary" title="シートを全部消して最初から">シートを全部消す</button>
+        </span><label style="font-size:12px; display:flex; align-items:center; gap:4px; cursor:pointer;" title="文字とイラストが離れているシートで、近いもの同士を1個にまとめて切り分けます。外すと元の切り分け方に戻ります（切り替えると枠は作り直されます）"><input type="checkbox" id="groupParts" checked>文字とイラストをまとめる</label></div><input type="file" id="upload" accept="image/*" multiple title="素材シート画像を選択（複数選択可・追加されます）"><button id="clearSheets" class="secondary" title="シートを全部消して最初から">シートを全部消す</button>
         <button id="openHelp" class="help-btn" title="使い方ヘルプ">？</button>
     </div>
 
@@ -1195,12 +1193,82 @@ size();fit(Math.min(1,(innerWidth-(innerWidth>820?180:110))/W,(innerHeight-120)/
         let rows = []; for (let y = 0; y < h; y++) { let f = false; for (let x = 0; x < w; x++) { if (isC(x, y)) { f = true; break; } } rows.push(f); }
         let regionsY = [], sY = -1; for (let y = 0; y < h; y++) { if (rows[y] && sY === -1) sY = y; else if (!rows[y] && sY !== -1) { regionsY.push({y: sY, h: y - sY}); sY = -1; } }
         if (sY !== -1) regionsY.push({y: sY, h: h - sY});
-        let boxes = []; const ratio = getSize().ratio;
+        // まず透明部分で分かれたかたまりを、そのままの大きさで集める
+        let raw = [];
         regionsY.forEach(rY => {
             let cols = []; for (let x = 0; x < w; x++) { let f = false; for (let y = rY.y; y < rY.y + rY.h; y++) { if (isC(x, y)) { f = true; break; } } cols.push(f); }
-            let sX = -1; for (let x = 0; x < w; x++) { if (cols[x] && sX === -1) sX = x; else if (!cols[x] && sX !== -1) { addRegionBox(sX, rY.y, x - sX, rY.h, boxes, w, h, ratio); sX = -1; } }
-            if (sX !== -1) addRegionBox(sX, rY.y, w - sX, rY.h, boxes, w, h, ratio);
+            let sX = -1;
+            const pushRaw = (x0, x1) => {
+                let ty0 = rY.y + rY.h, ty1 = rY.y;
+                for (let y = rY.y; y < rY.y + rY.h; y++) for (let x = x0; x < x1; x++) if (isC(x, y)) { if (y < ty0) ty0 = y; if (y + 1 > ty1) ty1 = y + 1; }
+                raw.push({x0, y0: ty0, x1, y1: ty1, ord: raw.length});
+            };
+            for (let x = 0; x < w; x++) { if (cols[x] && sX === -1) sX = x; else if (!cols[x] && sX !== -1) { pushRaw(sX, x); sX = -1; } }
+            if (sX !== -1) pushRaw(sX, w);
         });
+        // 大きなイラストを中心に、近くの文字などをそのイラストのものとしてまとめる
+        if (window.groupTextParts !== false) {
+            // つながっているかたまり（連結成分）を数える
+            const lab = new Int32Array(w * h), parent = [0];
+            const find = a => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+            let next = 0;
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                if (!isC(x, y)) continue;
+                const i = y * w + x, left = x ? lab[i - 1] : 0, up = y ? lab[i - w] : 0;
+                if (!left && !up) { lab[i] = ++next; parent[next] = next; }
+                else if (left && up) { lab[i] = left; const ra = find(left), rb = find(up); if (ra !== rb) parent[rb] = ra; }
+                else lab[i] = left || up;
+            }
+            const compMap = new Map();
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                const l = lab[y * w + x]; if (!l) continue;
+                const r = find(l); let c = compMap.get(r);
+                if (!c) { c = {x0: x, y0: y, x1: x + 1, y1: y + 1}; compMap.set(r, c); }
+                if (x < c.x0) c.x0 = x; if (y < c.y0) c.y0 = y;
+                if (x + 1 > c.x1) c.x1 = x + 1; if (y + 1 > c.y1) c.y1 = y + 1;
+            }
+            const comps = [...compMap.values()];
+            // 大きなかたまり＝イラスト本体を種にする（重なっている種は1つに）
+            let seeds = comps.filter(c => (c.x1 - c.x0) >= w * 0.08 && (c.y1 - c.y0) >= h * 0.08);
+            let mergedSeed = true;
+            while (mergedSeed) {
+                mergedSeed = false;
+                outer2: for (let i = 0; i < seeds.length; i++) for (let j = i + 1; j < seeds.length; j++) {
+                    const a = seeds[i], b = seeds[j];
+                    const xov = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), yov = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+                    if (xov > 0.3 * Math.min(a.x1 - a.x0, b.x1 - b.x0) && yov > 0.3 * Math.min(a.y1 - a.y0, b.y1 - b.y0)) {
+                        seeds[i] = {x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1)};
+                        seeds.splice(j, 1); mergedSeed = true; break outer2;
+                    }
+                }
+            }
+            if (seeds.length >= 2 && seeds.length <= 64) {
+                // 種を行ごとに並べる
+                const medH = seeds.map(c => c.y1 - c.y0).sort((a, b) => a - b)[Math.floor(seeds.length / 2)];
+                const rowsArr = [];
+                [...seeds].sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1)).forEach(sd => {
+                    const cy = (sd.y0 + sd.y1) / 2, row = rowsArr[rowsArr.length - 1];
+                    if (row && Math.abs(cy - row.cy) < medH * 0.5) { row.items.push(sd); row.cy = row.items.reduce((t, c) => t + (c.y0 + c.y1) / 2, 0) / row.items.length; }
+                    else rowsArr.push({cy, items: [sd]});
+                });
+                const ordered = [];
+                rowsArr.forEach(r => ordered.push(...r.items.sort((a, b) => (a.x0 + a.x1) - (b.x0 + b.x1))));
+                const groups = ordered.map(sd => ({...sd, ord: ordered.indexOf(sd)}));
+                const centers = ordered.map(sd => [(sd.x0 + sd.x1) / 2, (sd.y0 + sd.y1) / 2]);
+                // すべてのカタマリを、一番近いイラストのものにする
+                comps.forEach(c => {
+                    const cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2;
+                    let best = 0, bestD = Infinity;
+                    centers.forEach((ct, i) => { const dd = (cx - ct[0]) ** 2 + (cy - ct[1]) ** 2; if (dd < bestD) { bestD = dd; best = i; } });
+                    const g = groups[best];
+                    g.x0 = Math.min(g.x0, c.x0); g.y0 = Math.min(g.y0, c.y0);
+                    g.x1 = Math.max(g.x1, c.x1); g.y1 = Math.max(g.y1, c.y1);
+                });
+                raw = groups;
+            }
+        }
+        let boxes = []; const ratio = getSize().ratio;
+        raw.forEach(g => addRegionBox(g.x0, g.y0, g.x1 - g.x0, g.y1 - g.y0, boxes, w, h, ratio));
         return boxes;
     }
 
@@ -2444,6 +2512,13 @@ document.getElementById('qreturnCancel').onclick=()=>{
   restorePaint();setAppMode('slice');
 };
 
+const groupPartsEl=document.getElementById('groupParts');
+window.groupTextParts=true;
+groupPartsEl.onchange=()=>{
+  window.groupTextParts=groupPartsEl.checked;
+  if(projects.length){rebuildForMode();updateView();updateStudioStatus();}
+  toast(groupPartsEl.checked?'文字とイラストをまとめて切り分けるよ':'元の切り分け方に戻したよ');
+};
 const densityBtn=document.getElementById('densityBtn');
 let densityIdx=0;
 densityBtn.onclick=()=>{
