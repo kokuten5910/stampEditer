@@ -2,6 +2,12 @@
 <html lang="ja"><head><meta charset="utf-8"><title>黒甜スタンプラボ（ペイント＋切り分け）</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="favicon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pica/9.0.1/pica.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/upng-js/2.1.0/UPNG.min.js"></script>
 <style>
 :root{--bg:#eef0ee;--pn:#fbfbfa;--tx:#1d2420;--bd:#cfd5d0;--ac:#0a8f4e;--ck1:#fff;--ck2:#d9dedb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171a18;--pn:#212522;--tx:#e8ece9;--bd:#3b423d;--ac:#3ecf84;--ck1:#4a4f4b;--ck2:#3a3e3b}}
@@ -393,6 +399,68 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 #studioMode.attn{outline:2px solid #ffd54d;outline-offset:1px;animation:modePulse 1.2s ease-in-out infinite}
 @keyframes modePulse{50%{outline-color:#ff9800}}
 #paintApp{flex:1;min-height:0;position:relative}
+#themeApp{flex:1;min-height:0;overflow:auto}
+#bgApp{flex:1;min-height:0;overflow:auto;background:linear-gradient(180deg,#fdf6ec,#f3f8f1);color:#26312a}
+.bgWrap{max-width:760px;margin:0 auto;padding:24px 16px 40px}
+.bgWrap h2{margin:0 0 4px;font-size:22px}
+.bgWrap .lead{color:#5b6a5f;font-size:13px;margin:0 0 16px;line-height:1.7}
+#bgDrop{border:2px dashed #9fc7a8;border-radius:16px;background:#fff;padding:34px 16px;text-align:center;cursor:pointer;font-size:15px}
+#bgDrop:hover{border-color:#0a8f4e}
+#bgStatus{margin:14px 0;font-size:13px;color:#4c5a50;min-height:20px}
+#bgBarWrap{height:8px;background:#e2efe4;border-radius:99px;overflow:hidden;display:none;margin-bottom:14px}
+#bgBar{height:100%;width:0;background:#0a8f4e;transition:width .2s}
+.bgPrev{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bgPrev figure{margin:0;background:#fff;border:1px solid #dde7dd;border-radius:12px;padding:10px;text-align:center}
+.bgPrev figcaption{font-size:12px;color:#5b6a5f;margin-top:6px}
+.bgPrev img,.bgPrev canvas{max-width:100%;max-height:320px}
+.bg-checker{background-image:linear-gradient(45deg,#ddd 25%,transparent 25%),linear-gradient(-45deg,#ddd 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ddd 75%),linear-gradient(-45deg,transparent 75%,#ddd 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.bg-white{background:#fff}.bg-black{background:#111}.bg-green{background:#00ff41}
+.bgBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.bgBtns button{padding:11px 16px;border-radius:10px;border:1px solid #b9d6bf;background:#fff;font:inherit;font-size:14px;cursor:pointer}
+.bgBtns button.pri{background:#0a8f4e;color:#fff;border:none;font-weight:700}
+.bgBtns button:disabled{opacity:.45;cursor:default}
+.bgBgBtns{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.bgBgBtns button{font-size:11px;padding:4px 10px;border-radius:99px;border:1px solid #cfd8cf;background:#fff;cursor:pointer}
+#bgTools{display:none;background:#fff;border:1px solid #dde7dd;border-radius:12px;padding:14px 16px;margin-top:14px}
+#bgTools h3{margin:0 0 8px;font-size:14px}
+.bgToolRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0;font-size:13px}
+.bgToolRow button{padding:7px 14px;border-radius:99px;border:1px solid #b9d6bf;background:#fff;font:inherit;font-size:13px;cursor:pointer}
+.bgToolRow button.on{background:#0a8f4e;color:#fff;border-color:#0a8f4e;font-weight:700}
+.bgToolRow input[type=range]{width:140px;vertical-align:middle}
+#bgResult{touch-action:none;cursor:crosshair;position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;max-height:none;transform-origin:0 0}
+#bgResultWrap{display:block;position:relative;overflow:hidden;margin:0 auto;width:100%;max-height:65vh;touch-action:none}
+@media(max-width:600px){.bgPrev{grid-template-columns:1fr}}
+#themeMenu{position:fixed;z-index:10000;background:#fff;border:1px solid #cfd8cf;border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.22);width:290px;max-width:92vw;max-height:72vh;overflow:auto;padding:8px;display:none;color:#26312a}
+#themeMenu .tmHead{font-size:12px;font-weight:700;color:#5b6a5f;padding:8px 8px 4px}
+#themeMenu button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:8px;font:inherit;font-size:13px;cursor:pointer;color:#26312a}
+#themeMenu button:hover{background:#eef7f0}
+#themeMenu .tmDone{color:#0a8f4e;font-size:11px;font-weight:700}
+#studioToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#26312a;color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:9999;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#coverApp{flex:1;min-height:0;overflow:auto;background:linear-gradient(180deg,#fdf6ec,#f3f8f1);color:#26312a}
+.coverWrap{max-width:880px;margin:0 auto;padding:28px 18px 40px}
+.coverTitle{text-align:center;margin-bottom:6px}
+.coverTitle h1{margin:0;font-size:34px;letter-spacing:.04em}
+.coverTitle p{margin:6px 0 0;color:#5b6a5f;font-size:14px}
+.coverFlow{background:#fff;border:2px solid #bfe3c8;border-radius:16px;padding:18px 20px;margin:20px 0;box-shadow:0 3px 12px rgba(60,90,60,.08)}
+.coverFlow h2{margin:0 0 4px;font-size:20px}
+.coverFlow .lead{margin:0 0 12px;color:#5b6a5f;font-size:13px}
+.coverSteps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.coverSteps li{display:flex;gap:12px;align-items:flex-start;background:#f7fbf7;border:1px solid #e2efe4;border-radius:12px;padding:10px 12px}
+.coverSteps .num{flex:none;width:26px;height:26px;border-radius:50%;background:#0a8f4e;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+.coverSteps b{display:block;font-size:15px}
+.coverSteps span{font-size:13px;color:#4c5a50;line-height:1.6}
+.coverStart{display:block;width:100%;margin-top:14px;padding:14px;border:none;border-radius:12px;background:#0a8f4e;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.coverStart:hover{background:#087a42}
+.coverTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
+.coverCard{background:#fff;border:1px solid #dde7dd;border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;font:inherit;color:inherit}
+.coverCard:hover{border-color:#0a8f4e}
+.coverCard .ic{font-size:30px;display:block;margin-bottom:6px}
+.coverCard b{display:block;font-size:15px;margin-bottom:4px}
+.coverCard span{font-size:12px;color:#5b6a5f;line-height:1.5}
+.coverCard.soon{opacity:.55;cursor:default}
+.coverCard.soon:hover{border-color:#dde7dd}
+.coverNote{text-align:center;color:#7a877d;font-size:12px;margin-top:8px}
+@media(max-width:600px){.coverTitle h1{font-size:26px}.coverWrap{padding:18px 12px 32px}}
 #sliceApp{flex:1;min-height:0}
 #qbar{top:calc(var(--barH,46px) + 8px)}
 #side{top:var(--barH,46px)}
@@ -425,6 +493,20 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 #sliceApp .preview-list .preview-item-img-box{width:76px;height:54px}
 #sliceApp .preview-list .tab-btn{font-size:8px;padding:1px 0;white-space:nowrap}
 #sliceApp .bg-btn{padding:2px 8px;font-size:10px}
+@media(min-width:769px){
+#sliceApp{padding:6px}
+#sliceApp .header{padding:4px 10px;gap:6px 10px;margin-bottom:6px}
+#sliceApp .header>div{gap:4px 6px !important}
+#sliceApp .header button{padding:4px 10px;font-size:12px}
+#sliceApp .header h3{font-size:13px !important}
+#sliceApp .mode-selector label{padding:2px 4px}
+#sliceApp .mode-selector span{padding:1px 6px}
+#sliceApp .status-box{padding:2px 8px;gap:8px}
+#sliceApp .status-item{min-width:44px;gap:1px}
+#sliceApp .status-thumb{width:28px;height:28px}
+#sliceApp .mini-upload-btn{padding:0 3px}
+#sliceApp #upload{font-size:11px;max-width:180px}
+}
 @media(max-width:768px){
 #sliceApp #sorterOverlay{padding:10px}
 #sliceApp #sorterOverlay>div:first-child{flex-wrap:wrap;gap:8px}
@@ -443,18 +525,99 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 #sliceApp .main-container{flex:none}
 #sliceApp .editor-area{min-height:300px}
 }
-</style></head>
-<body data-mode="paint">
+
+#themeApp{
+      --primary-color: #06c755;
+      --bg-color: #f8f9fa;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --text-color: #334155;
+      --nav-icon-height: 60px; /* 📱 メニューアイコンの表示サイズ（公式の見え方に近い固定値） */
+    }#themeApp{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 0; display: flex; flex-direction: column; height: 100%; }:where(#themeApp) header{ background: var(--card-bg); border-bottom: 1px solid var(--border-color); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }:where(#themeApp) h1{ margin: 0; font-size: 18px; color: var(--primary-color); display: flex; align-items: center; gap: 10px; }:where(#themeApp) .progress-container{ flex-grow: 1; max-width: 400px; margin: 0 20px; text-align: center; }:where(#themeApp) .progress-bar-bg{ background: var(--border-color); height: 10px; border-radius: 5px; overflow: hidden; margin-top: 5px; }:where(#themeApp) .progress-bar{ background: var(--primary-color); height: 100%; width: 0%; transition: width 0.3s; }:where(#themeApp) .steps-nav{ display: flex; background: #edf2f7; border-bottom: 1px solid var(--border-color); }:where(#themeApp) .step-tab{ flex: 1; text-align: center; padding: 12px; cursor: pointer; font-weight: bold; color: #718096; border-bottom: 3px solid transparent; transition: all 0.2s; }:where(#themeApp) .step-tab.active{ color: var(--primary-color); border-bottom-color: var(--primary-color); background: var(--card-bg); }:where(#themeApp) .main-container{ display: flex; flex-grow: 1; overflow: hidden; }:where(#themeApp) .sidebar{ width: 320px; border-right: 1px solid var(--border-color); background: var(--card-bg); overflow-y: auto; padding: 10px; flex-shrink: 0; }:where(#themeApp) .group-item{ padding: 12px; border-radius: 6px; margin-bottom: 8px; cursor: pointer; border: 1px solid var(--border-color); transition: all 0.2s; display: flex; justify-content: space-between; align-items: center;}:where(#themeApp) .group-item:hover{ background: #f1f5f9; }:where(#themeApp) .group-item.active{ border-color: var(--primary-color); background: #f0fdf4; box-shadow: 0 0 0 2px rgba(6, 199, 85, 0.2); }:where(#themeApp) .group-item.completed{ background: #e6fcf5; border-color: #20c997; }:where(#themeApp) .badge{ font-size: 11px; background: #e2e8f0; padding: 2px 6px; border-radius: 4px; color: #64748b; }:where(#themeApp) .completed .badge{ background: #20c997; color: white; }:where(#themeApp) .workspace{ flex-grow: 1; display: flex; flex-direction: column; background: #f1f5f9; padding: 20px; overflow-y: auto; }:where(#themeApp) .editor-box{ background: var(--card-bg); border-radius: 8px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); display: flex; flex-direction: column; gap: 15px; min-height: 450px; margin-bottom: 15px; }:where(#themeApp) .drop-zone{ border: 2px dashed #cbd5e1; border-radius: 6px; height: 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: #f8fafc; transition: background 0.2s; position: relative;}:where(#themeApp) .drop-zone:hover{ background: #f1f5f9; }:where(#themeApp) .cropper-wrapper{ width: 100%; height: 260px; display: none; }:where(#themeApp) .cropper-wrapper img{ max-width: 100%; max-height: 100%; }:where(#themeApp) .toolbar{ display: flex; justify-content: space-between; align-items: center; }:where(#themeApp) .btn-group{ display: flex; gap: 8px; }:where(#themeApp) .btn{ padding: 8px 16px; border-radius: 4px; border: 1px solid #cbd5e1; background: white; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }:where(#themeApp) .btn-primary{ background: var(--primary-color); color: white; border: none; }:where(#themeApp) .btn-primary:hover{ background: #05a044; }:where(#themeApp) .btn-danger{ border-color: #ef4444; color: #ef4444; }:where(#themeApp) .btn-danger:hover{ background: #fef2f2; }:where(#themeApp) .preview-bg-check{ width: 100%; height: 60px; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; border: 1px solid var(--border-color); }:where(#themeApp) .bg-mode-transparent{ background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%); background-size: 10px 10px; background-position: 0 0, 0 5px, 5px -5px, -5px 0; }:where(#themeApp) .bg-mode-white{ background: #ffffff; }:where(#themeApp) .bg-mode-black{ background: #111111; color: white; }:where(#themeApp) .derived-previews{ display: flex; gap: 15px; margin-top: 15px; flex-wrap: wrap; }:where(#themeApp) .preview-card{ background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px solid var(--border-color); text-align: center; }:where(#themeApp) .preview-img-wrap{ min-height: 80px; display: flex; align-items: center; justify-content: center; margin-bottom: 5px; padding: 5px;}:where(#themeApp) .preview-img-wrap img{ max-height: 80px; max-width: 120px; object-fit: contain; }:where(#themeApp) .final-stage{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }:where(#themeApp) .checklist-box{ background: var(--card-bg); padding: 20px; border-radius: 8px; max-height: 450px; overflow-y: auto; }:where(#themeApp) .check-item{ display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: 14px; }:where(#themeApp) .check-item.missing{ color: #ef4444; font-weight: bold; }:where(#themeApp) .check-item.ok{ color: #10b981; }:where(#themeApp) .mode-selector{ display: flex; justify-content: center; gap: 10px; background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 15px; }:where(#themeApp) .mode-selector .btn.active{ background: var(--primary-color); color: white; border-color: var(--primary-color); }:where(#themeApp) .btn.active{ background: var(--primary-color); color: white; border-color: var(--primary-color); }:where(#themeApp) /* 🔐 パスコード画面プレビュー */
+    .passcode-slots{ display: flex; gap: 10px; margin: 18px 0 22px; }:where(#themeApp) .passcode-slot{ width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #f1f5f9; border: 1px dashed #cbd5e1; }:where(#themeApp) .passcode-slot img{ max-width: 100%; max-height: 100%; object-fit: contain; }:where(#themeApp) .passcode-keypad{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }:where(#themeApp) .passcode-key{ height: 34px; display: flex; align-items: center; justify-content: center; background: #f8fafc; border-radius: 50%; font-size: 13px; color: #334155; border: 1px solid #edf2f7; }:where(#themeApp) .passcode-key.empty{ background: transparent; border: none; }:where(#themeApp) #bulk-pieces-container{
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 15px;
+      border: 1px solid var(--border-color);
+      padding: 15px;
+      border-radius: 6px;
+      background: #f8fafc;
+      display: none;
+    }:where(#themeApp) /* 📱 LINE風リアルタイムプレビュー用スタイル */
+    .preview-sidebar{ width: 330px; border-left: 1px solid var(--border-color); background: var(--card-bg); display: flex; flex-direction: column; padding: 15px; flex-shrink: 0; overflow-y: auto; }:where(#themeApp) .preview-title-bar{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }:where(#themeApp) .phone-mockup{ width: 100%; height: 500px; border: 12px solid #1e293b; border-radius: 28px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); background: #ffffff; overflow: hidden; display: flex; flex-direction: column; position: relative; margin: 0 auto; }:where(#themeApp) .phone-screen{ display: flex; flex-direction: column; height: 100%; width: 100%; }:where(#themeApp) .phone-header{ background: #ffffff; padding: 12px 15px; font-size: 14px; font-weight: bold; border-bottom: 1px solid #edf2f7; color: #111111; text-align: center; flex-shrink: 0; }:where(#themeApp) .phone-body{ flex-grow: 1; background: #ffffff; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; }:where(#themeApp) /* ホーム画面モック */
+    .phone-profile{ display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9; }:where(#themeApp) .phone-avatar{ width: 42px; height: 42px; border-radius: 16px; background: #cbd5e1; object-fit: cover; }:where(#themeApp) .phone-avatar-sm{ width: 22px; height: 22px; border-radius: 8px; background: #cbd5e1; object-fit: cover; flex-shrink: 0; }:where(#themeApp) .phone-username{ font-weight: bold; font-size: 13px; color: #1e293b; }:where(#themeApp) .phone-dummy-list{ display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }:where(#themeApp) .phone-dummy-item-user{ height: 32px; background: #f8fafc; border-radius: 6px; border: 1px solid #f1f5f9; }:where(#themeApp) /* トーク画面風モック */
+    .chat-bubble{ max-width: 80%; padding: 8px 12px; border-radius: 14px; margin-bottom: 8px; font-size: 11px; line-height: 1.4; position: relative; clear: both; word-break: break-all; }:where(#themeApp) .chat-bubble.left{ background: #ffffff; color: #000000; float: left; border: 1px solid #e2e8f0; }:where(#themeApp) .chat-bubble.right{ background: #a0ea6c; color: #000000; float: right; }:where(#themeApp) /* 下部ナビゲーションバー */
+    .phone-nav{ height: 60px; border-top: 1px solid #e2e8f0; display: flex; background: #ffffff; background-size: cover; background-position: center; flex-shrink: 0; position: relative; }:where(#themeApp) .phone-nav-item{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; padding: 2px 0; transition: background 0.1s; z-index: 2; overflow: visible; }:where(#themeApp) .phone-nav-item:hover{ background: rgba(0,0,0,0.02); }:where(#themeApp) .phone-nav-item img{ height: var(--nav-icon-height); width: auto; object-fit: contain; display: none; position: relative; z-index: 2; }:where(#themeApp) .phone-nav-item span{ position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 9px; color: #64748b; transform: scale(0.9); z-index: 1; pointer-events: none; }:where(#themeApp) .phone-nav-item.active span{ color: var(--primary-color); font-weight: bold; }:where(#themeApp) .dummy-icon{ width: 22px; height: 22px; border-radius: 50%; background: #94a3b8; }:where(#themeApp) .phone-nav-item.active .dummy-icon{ background: var(--primary-color); }:where(#themeApp) /* 📱 ニュース/TODAY/ショッピング/アプリ用の追加プレビュー行 */
+    .phone-nav-extra{ display: flex; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 6px 0; }:where(#themeApp) .phone-nav-extra .phone-nav-item span{ color: #64748b; }:where(#themeApp) /* 📱 スマホ表示用（PC表示のスタイルは上のルールのまま変更しません） */
+    @media (max-width: 820px){
+      #themeApp { height: auto; min-height: 100%; }:where(#themeApp) header{ flex-wrap: wrap; padding: 10px 12px; gap: 8px; }:where(#themeApp) h1{ font-size: 15px; flex-basis: 100%; }:where(#themeApp) .progress-container{ order: 3; flex-basis: 100%; max-width: 100%; margin: 0; }:where(#themeApp) .btn-group{ flex-wrap: wrap; gap: 6px; }:where(#themeApp) header .btn{ padding: 6px 10px; font-size: 12px; }:where(#themeApp) .steps-nav{ overflow-x: auto; -webkit-overflow-scrolling: touch; }:where(#themeApp) .step-tab{ flex: 0 0 auto; padding: 10px 14px; font-size: 13px; white-space: nowrap; }:where(#themeApp) .main-container{ flex-direction: column; overflow: visible; height: auto; }:where(#themeApp) .sidebar{
+        width: 100%;
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        flex-direction: row;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 8px;
+        padding: 10px;
+      }:where(#themeApp) .sidebar .group-item{ flex: 0 0 auto; min-width: 160px; margin-bottom: 0; white-space: nowrap; }:where(#themeApp) .workspace{ padding: 12px; overflow-y: visible; }:where(#themeApp) .editor-box{ min-height: 0; padding: 14px; }:where(#themeApp) .toolbar{ flex-wrap: wrap; gap: 8px; }:where(#themeApp) .toolbar .btn-group{ width: 100%; justify-content: flex-start; }:where(#themeApp) .drop-zone{ height: 220px; }:where(#themeApp) .cropper-wrapper{ height: 220px; }:where(#themeApp) .derived-previews{ justify-content: center; }:where(#themeApp) .final-stage{ grid-template-columns: 1fr; }:where(#themeApp) .checklist-box{ max-height: 320px; }:where(#themeApp) .preview-sidebar{ width: 100%; border-left: none; border-top: 1px solid var(--border-color); }:where(#themeApp) .phone-mockup{ max-width: 300px; height: 440px; }:where(#themeApp) #bulk-pieces-container{ grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    }
+  </style></head>
+<body data-mode="cover">
 <div id="studioBar"><span class="ttl">黒甜スタンプラボ</span>
-<button id="tabPaint" class="on">🎨 ペイント（背景消し・修整）</button>
-<button id="tabSlice">✂️ 切り分け（並べ替え・申請ZIP）</button>
+<button id="tabCover" class="on">🏠 表紙</button>
+<button id="tabBg">🫧 背景透過</button>
+<button id="tabPaint">🎨 ペイント</button>
+<button id="tabSlice">✂️ 切り分け</button>
+<button id="tabTheme">👗 着せかえ</button>
 <span class="modeLbl">作るもの</span><select id="studioMode" title="絵文字かスタンプか。切り分け側の選択と連動するよ">
 <option value="emoji">絵文字</option><option value="stamp">スタンプ</option><option value="mini">超小さい</option><option value="custom">カスタム</option></select>
 <span id="studioStatus"></span></div>
-<div id="paintApp">
+
+<div id="coverApp"><div class="coverWrap">
+<div class="coverTitle"><h1>🐿️ 黒甜スタンプラボ</h1>
+<p>LINEスタンプ・絵文字づくりの道具箱。作りたいものに合わせて、順番に進めていこう。</p></div>
+
+<div class="coverFlow">
+<h2>🎨 スタンプ・絵文字を作る</h2>
+<p class="lead">シート画像（イラストを並べた1枚の画像）から、申請用のファイルまで作る流れだよ。</p>
+<ol class="coverSteps">
+<li><span class="num">1</span><div><b>作るものを選ぶ</b><span>上のバーの「作るもの」で、絵文字かスタンプかを選んでね。枠の形が変わるから、最初に選ぶのが大事だよ。</span></div></li>
+<li><span class="num">2</span><div><b>背景を透過する（任意）</b><span>背景が残っている画像は、まず「🫧 背景透過」でAIに背景を消してもらおう。手直しブラシや境界調整で整えたら、「ペイントへ送る」で次へ。すでに透過済みの画像は、この手順は飛ばしてOKだよ。</span></div></li>
+<li><span class="num">3</span><div><b>ペイントで修整する</b><span>シート画像を取り込んで、自動選択で背景を消して透過に。ブラシや消しゴムで気になるところを直して、文字とイラストに白フチをつけよう。</span></div></li>
+<li><span class="num">4</span><div><b>切り分けへ送る</b><span>ペイントの「切り分けへ送る」を押すと、シートが自動で1個ずつに切り分けられるよ。シートは何枚でも追加できるから、16個×3枚でも、8個×5枚でもOK。</span></div></li>
+<li><span class="num">5</span><div><b>並べ替えとタブ・メインを選ぶ</b><span>切り分け画面で順番を並べ替えて、使わないものは除外。タブ画像とメイン画像（スタンプのとき）も選んでね。</span></div></li>
+<li><span class="num">6</span><div><b>ZIPを保存して申請する</b><span>「ZIP保存」で連番の画像がまとめて保存できるよ。そのままLINE Creators Marketへ申請しよう。</span></div></li>
+</ol>
+<div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="coverStart" data-go="bg">🫧 背景透過から始める</button>
+<button class="coverStart" data-go="paint" style="background:#fff;color:#0a8f4e;border:2px solid #0a8f4e;">🎨 ペイントから始める</button></div>
+</div>
+
+<div class="coverFlow">
+<h2>👗 着せかえを作る</h2>
+<p class="lead">着せかえ用の画像62枚を、用途ごとに割り当ててまとめる流れだよ。</p>
+<ol class="coverSteps">
+<li><span class="num">1</span><div><b>用途を選んで画像を入れる</b><span>左の一覧から用途を選んで、画像をトリミングして割り当てよう。シート画像から一括で割り当てる方法もあるよ。背景が残っている画像は、先に「🫧 背景透過」（任意）やペイントで整えてから、「👗着せかえへ送る」でそのまま使えるよ。</span></div></li>
+<li><span class="num">2</span><div><b>プレビューで確認する</b><span>右側の実機風プレビューで、ホームやトーク画面の見え方を確認してね。</span></div></li>
+<li><span class="num">3</span><div><b>theme.zipを生成して申請する</b><span>62枚そろったら「LINE用 theme.zip を生成」で保存して、LINE Creators Marketへ申請しよう。</span></div></li>
+</ol>
+<button class="coverStart" data-go="theme">👗 着せかえから始める</button>
+</div>
+
+<div class="coverTools">
+<button class="coverCard" data-go="bg"><span class="ic">🫧</span><b>背景透過</b><span>AIで背景を消してペイントや切り分けへ</span></button>
+<button class="coverCard" data-go="paint"><span class="ic">🎨</span><b>ペイント</b><span>背景を消して、修整して、白フチをつける</span></button>
+<button class="coverCard" data-go="slice"><span class="ic">✂️</span><b>切り分け</b><span>1個ずつに切り分けて、並べ替えてZIPに</span></button>
+<button class="coverCard" data-go="theme"><span class="ic">👗</span><b>着せかえ</b><span>用途ごとに画像を割り当ててtheme.zipに</span></button>
+<div class="coverCard soon"><span class="ic">🎞️</span><b>アニメーション</b><span>準備中</span></div>
+</div>
+<p class="coverNote">慣れてきたら、上のタブから直接ツールに入っても大丈夫だよ。</p>
+</div></div>
+<div id="paintApp" style="display:none">
 <div id="app">
 <div id="tools"></div>
-<div id="qbar"><button class="qb pri" id="qimp" title="画像を取り込む"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>画像</button><button class="qb" id="qhelp" title="作り方の手順"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.8.5-1.5 1-1.5 2"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>使い方</button><input type="color" id="color" value="#222222" title="描画色"><button class="qb" id="undo" title="一つ戻す"><svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5"/><path d="M4 10h9a6 6 0 010 12h-2"/></svg>戻す</button><button class="qb" id="redo" title="一つ進む"><svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5"/><path d="M20 10h-9a6 6 0 000 12h2"/></svg>進む</button><button class="qb pri" id="qc" title="確定"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>確定</button><button class="qb" id="qflip" title="左右反転" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="3 2.5"/><path d="M9 7L4 12l5 5z"/><path d="M15 7l5 5-5 5z"/></svg>左右反転</button><span id="qsel" style="display:none;gap:6px"><button class="qb" id="qcopy" title="選択範囲をコピー（Ctrl+C）"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>コピー</button><button class="qb" id="qcut" title="選択範囲を切り取り（Ctrl+X）"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 19M8 15.5L20 5"/></svg>切り取り</button><button class="qb" id="qlayer" title="選択範囲を位置そのままで新しいレイヤーに分ける"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg>新しいレイヤーへ</button><button class="qb" id="qexpand" title="選択範囲を1px広げる（枠や縁の残り対策）"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" stroke-dasharray="3 2.5"/><path d="M12 2v4M10 4l2-2 2 2M12 22v-4M10 20l2 2 2-2M2 12h4M4 10l-2 2 2 2M22 12h-4M20 10l2 2-2 2"/></svg>広げる</button><button class="qb" id="qshrink" title="選択範囲を1px狭める"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2.5"/><path d="M12 9v3M10.5 10.5L12 12l1.5-1.5M12 15v-3M10.5 13.5L12 12l1.5 1.5"/></svg>狭める</button><button class="qb pri" id="qdel" title="選択範囲を消去"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>消去</button><button class="qb" id="qdesel" title="選択解除"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>解除</button></span><button class="qb" id="qpaste" title="コピーした選択範囲を貼り付け（Ctrl+V）" style="display:none"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5a3 3 0 016 0"/><path d="M12 10v6M9.5 13.5L12 16l2.5-2.5"/></svg>貼り付け</button><button class="qb pri" id="qsave" title="透過PNGで保存"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>保存</button><button class="qb pri" id="qsend" title="今の絵を切り分けタブへシートとして送る"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 19M8 15.5L20 5"/></svg>切り分けへ送る</button><button class="qb pri" id="qreturn" title="直した1枚を切り分けに戻す" style="display:none">切り分けに戻す</button><button class="qb" id="qreturnCancel" title="直すのをやめて切り分けに戻る" style="display:none">やめる</button></div>
+<div id="qbar"><button class="qb pri" id="qimp" title="画像を取り込む"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>画像</button><button class="qb" id="qhelp" title="作り方の手順"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 114 2c-.8.5-1.5 1-1.5 2"/><circle cx="12" cy="17" r=".5" fill="currentColor"/></svg>使い方</button><input type="color" id="color" value="#222222" title="描画色"><button class="qb" id="undo" title="一つ戻す"><svg viewBox="0 0 24 24"><path d="M9 5L4 10l5 5"/><path d="M4 10h9a6 6 0 010 12h-2"/></svg>戻す</button><button class="qb" id="redo" title="一つ進む"><svg viewBox="0 0 24 24"><path d="M15 5l5 5-5 5"/><path d="M20 10h-9a6 6 0 000 12h2"/></svg>進む</button><button class="qb pri" id="qc" title="確定"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>確定</button><button class="qb" id="qflip" title="左右反転" style="display:none"><svg viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="3 2.5"/><path d="M9 7L4 12l5 5z"/><path d="M15 7l5 5-5 5z"/></svg>左右反転</button><span id="qsel" style="display:none;gap:6px"><button class="qb" id="qcopy" title="選択範囲をコピー（Ctrl+C）"><svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/></svg>コピー</button><button class="qb" id="qcut" title="選択範囲を切り取り（Ctrl+X）"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 19M8 15.5L20 5"/></svg>切り取り</button><button class="qb" id="qlayer" title="選択範囲を位置そのままで新しいレイヤーに分ける"><svg viewBox="0 0 24 24"><path d="M12 4l9 5-9 5-9-5z"/><path d="M3 14l9 5 9-5"/></svg>新しいレイヤーへ</button><button class="qb" id="qexpand" title="選択範囲を1px広げる（枠や縁の残り対策）"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" stroke-dasharray="3 2.5"/><path d="M12 2v4M10 4l2-2 2 2M12 22v-4M10 20l2 2 2-2M2 12h4M4 10l-2 2 2 2M22 12h-4M20 10l2 2-2 2"/></svg>広げる</button><button class="qb" id="qshrink" title="選択範囲を1px狭める"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2.5"/><path d="M12 9v3M10.5 10.5L12 12l1.5-1.5M12 15v-3M10.5 13.5L12 12l1.5 1.5"/></svg>狭める</button><button class="qb pri" id="qdel" title="選択範囲を消去"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>消去</button><button class="qb" id="qdesel" title="選択解除"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" stroke-dasharray="3 2.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>解除</button></span><button class="qb" id="qpaste" title="コピーした選択範囲を貼り付け（Ctrl+V）" style="display:none"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5a3 3 0 016 0"/><path d="M12 10v6M9.5 13.5L12 16l2.5-2.5"/></svg>貼り付け</button><button class="qb pri" id="qsave" title="透過PNGで保存"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>保存</button><button class="qb pri" id="qsend" title="今の絵を切り分けタブへシートとして送る"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.5"/><circle cx="6" cy="17" r="2.5"/><path d="M8 8.5L20 19M8 15.5L20 5"/></svg>切り分けへ送る</button><button class="qb" id="qsendTheme" title="今の絵を着せかえタブへ送る">👗着せかえへ送る</button><button class="qb pri" id="qreturn" title="直した1枚を切り分けに戻す" style="display:none">切り分けに戻す</button><button class="qb" id="qreturnCancel" title="直すのをやめて切り分けに戻る" style="display:none">やめる</button></div>
 <div id="stage"><div id="cv" style="background:#8cabd8"><canvas id="view"></canvas><canvas id="ov"></canvas></div></div>
 <div id="side"><button class="btn" id="sclose">✕ 閉じる</button>
 <fieldset data-g="brush"><legend>ブラシ・共通</legend>
@@ -501,7 +664,7 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 <div id="guidemodal" hidden><div class="savebox guidebox"><p><b>スタンプの作り方</b></p><ol>
 <li>画像を取り込む <button class="btn" data-gact="imp">画像を取り込む</button></li>
 <li>大きさを調整する。角の■で拡大縮小、上の○で回転。キャンバスの大きさは左の「キャンバス」でスタンプ（370×320）などが選べるよ</li>
-<li>背景を消す。自動選択で背景をクリックして、上の「消去」を押す。枠が細く残ったら「広げる」を押してから消去 <button class="btn" data-gact="wand">自動選択にする</button></li>
+<li>背景を消す（任意）。「🫧 背景透過」タブでAIに消してもらってから送る方法もあるよ。ペイントで消すときは、自動選択で背景をクリックして、上の「消去」を押す。枠が細く残ったら「広げる」を押してから消去 <button class="btn" data-gact="wand">自動選択にする</button></li>
 <li>おかしいところを直す。ブラシ・消しゴム・投げ縄消しで修整。ツールをもう一度押すと太さなどの設定が開くよ</li>
 <li>文字とイラストを分ける。投げ縄で文字を囲んで、上の「新しいレイヤーへ」を押すと、位置そのままでレイヤーが分かれるよ</li>
 <li>白フチをつける。左の「フィルター」でふち幅を調整して適用。表示中の全レイヤーにまとめてつけることもできるよ <button class="btn" data-gact="flt">フィルターを開く</button></li>
@@ -797,6 +960,263 @@ body{display:flex;flex-direction:column;font-family:"Hiragino Sans","Noto Sans J
 <canvas id="renderCanvas" style="display:none;"></canvas>
 
 </div>
+<div id="themeApp" style="display:none">
+
+  <header>
+    <h1>🎨 LINE着せ替え 爆速ジェネレーター v10</h1>
+    <div class="progress-container">
+      <span id="progress-text">作成状況: 0% (0 / 62枚)</span>
+      <div class="progress-bar-bg"><div id="progress-bar" class="progress-bar"></div></div>
+    </div>
+    <div class="btn-group">
+      <button class="btn" style="border-color: var(--primary-color); color: var(--primary-color); font-weight: bold;" onclick="togglePreviewPanel()">📱 プレビュー開閉</button>
+      <button class="btn" onclick="exportTemplate()">💾 途中保存(JSON)</button>
+      <button class="btn" onclick="document.getElementById('importFile').click()">📂 読込</button>
+      <button class="btn btn-danger" onclick="clearAllData()">🗑️ 全リセット</button>
+      <input type="file" id="importFile" style="display:none" accept=".json" onchange="importTemplate(this)">
+    </div>
+  </header>
+
+  <div class="steps-nav">
+    <div class="step-tab" onclick="switchStep(1)">1. メイン画像</div>
+    <div class="step-tab" onclick="switchStep(2)">2. メニューボタン</div>
+    <div class="step-tab" onclick="switchStep(3)">3. パスコード</div>
+    <div class="step-tab" onclick="switchStep(4)">4. プロフ＆背景</div>
+    <div class="step-tab" onclick="switchStep(5)">5. 出力＆ZIP</div>
+  </div>
+
+  <div class="main-container">
+    <div class="sidebar" id="sidebar-list"></div>
+
+    <div class="workspace">
+      <div id="bulk-mode-selector" class="mode-selector" style="display:none;">
+        <button class="btn" id="btn-mode-bulk" onclick="switchBulkMode('bulk')">✨ 透過自動トリミング・シート一括割当</button>
+        <button class="btn" id="btn-mode-single" onclick="switchBulkMode('single')">🎯 1枚ずつ自由に個別トリミング</button>
+      </div>
+
+      <div class="editor-box" id="editor-view">
+        <div class="toolbar">
+          <h2 id="current-group-title" style="margin:0; font-size:16px;">用途を選択してください</h2>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="document.getElementById('imageLoader').click()">📂 画像ファイルを選択</button>
+            <button class="btn" onclick="changeBgMode('transparent')">格子</button>
+            <button class="btn" onclick="changeBgMode('white')">白</button>
+            <button class="btn" onclick="changeBgMode('black')">黒</button>
+          </div>
+        </div>
+
+        <div class="drop-zone bg-mode-transparent" id="drop-zone" ondragover="event.preventDefault()" ondrop="handleDrop(event)" onclick="handleDropZoneClick(event)">
+          <span id="drop-hint">ここに画像をドラッグ＆ドロップ または 上の「画像ファイルを選択」をクリック</span>
+          <input type="file" id="imageLoader" style="display:none" accept="image/*" onchange="handleFileSelect(this)">
+          <div class="cropper-wrapper" id="cropper-wrapper" onclick="event.stopPropagation()">
+            <img id="cropper-target">
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <span style="font-size: 12px; color:#64748b;">※切り抜き枠は最適な比率に自動固定されます。</span>
+          <button class="btn btn-primary" id="btn-generate" onclick="generateDerivedImages()">✂️ トリミングして一括派生生成</button>
+        </div>
+
+        <div class="derived-previews" id="derived-previews"></div>
+      </div>
+
+      <div class="editor-box" id="bulk-view" style="display:none;">
+        <div class="toolbar">
+          <h2 id="bulk-view-title" style="margin:0; font-size:16px;">✨ シート 透過自動トリミング分割</h2>
+          <div class="btn-group">
+            <button class="btn" onclick="changeBgMode('transparent')">格子</button>
+            <button class="btn" onclick="changeBgMode('white')">白</button>
+            <button class="btn" onclick="changeBgMode('black')">黒</button>
+          </div>
+        </div>
+        
+        <div id="bulk-reset-area" style="display:none; margin-bottom: 10px;">
+          <button class="btn" onclick="showBulkSetup()" style="font-size:13px; padding:6px 12px;">📂 別のシート画像を選ぶ / 行・列の設定を変更する</button>
+        </div>
+
+        <div id="bulk-setup-area" style="display:flex; flex-direction:column; gap:15px;">
+          <p style="font-size:13px; color:#64748b; margin:0;">イラストの周りの【透明な部分を自動判別】し、行→列の順に余白で区切られた領域を検出します。<br>行数・列数の指定は不要です。マス目が不揃いでも、余白（透明部分）さえあれば検出した数だけ自動で切り分けます。</p>
+
+          <div style="display:flex; gap:10px; align-items:center; background:#edf2f7; padding:10px; border-radius:6px; font-size:12px; color:#4a5568;">
+            <span>💡 検出順は画像の上→下、各行の左→右です。並び順どおりに配置してアップロードしてください。</span>
+          </div>
+
+          <div class="drop-zone bg-mode-transparent" id="bulk-drop-zone" ondragover="event.preventDefault()" ondrop="handleBulkDrop(event)" onclick="handleBulkDropZoneClick(event)">
+            <span id="bulk-drop-hint">ここにイラストシートをドラッグ＆ドロップ または 上の「シート画像を選択」をクリック</span>
+            <input type="file" id="bulkImageLoader" style="display:none" accept="image/*" onchange="handleBulkFileSelect(this)">
+            <div id="bulk-img-preview-wrap" style="display:none; max-height:150px; text-align:center; width:100%;">
+              <img id="bulk-source-img" style="max-height:150px; max-width:100%; object-fit:contain; border:1px solid var(--border-color);">
+            </div>
+          </div>
+
+          <div id="bulk-action-bar" style="display:none; justify-content:flex-end;">
+            <button class="btn btn-primary" onclick="processBulkSplit()">🔍 透明部分を自動判別してピタッと切り分け</button>
+          </div>
+        </div>
+
+        <div id="bulk-overlay-section" style="display:none; flex-direction:column; gap:8px;">
+          <p style="font-size:12px; color:#4a5568; margin:0;">📍 元画像の中に自動生成された枠がそのまま表示されています。枠をクリックして選択→ドラッグで移動、右下の■をドラッグでサイズ変更（比率固定）できます。<br>🗑️ 元画像のゴミなどで誤って検出された不要な枠は、下の各カードの「🗑」ボタンで削除できます。</p>
+          <div id="bulk-overlay-wrap" style="max-height:480px; overflow:auto; border:1px solid var(--border-color); border-radius:6px; background-image: linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%); background-size: 16px 16px; background-position: 0 0, 0 8px, 8px -8px, -8px 0;">
+            <canvas id="bulk-overlay-canvas" style="max-width:100%; height:auto; display:block; cursor:crosshair; touch-action:none;"></canvas>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:11px; color:#64748b;">👆 不要な枠を🗑で削除し、↑↓で順番を整えたら、下のボタンで「トークOFF→トークON→通話OFF→...」のように順番通り自動で割り当てられます。</span>
+            <button class="btn" style="font-size:12px; padding:6px 12px; white-space:nowrap;" onclick="autoAssignBulkInOrder()">🔢 現在の並び順で自動割り当て</button>
+          </div>
+        </div>
+
+        <div id="bulk-pieces-container"></div>
+
+        <div id="bulk-submit-bar" style="display:none; text-align:right; border-top:1px solid var(--border-color); padding-top:15px; margin-top:15px;">
+          <button class="btn btn-primary" style="padding:12px 24px; font-size:15px;" onclick="applyBulkImagesToStore()">✨ 割り当てた全画像を自動リサイズして一括生成・保存！</button>
+        </div>
+      </div>
+
+      <div class="editor-box final-stage" id="final-view" style="display:none;">
+        <div>
+          <h3>📦 パッケージダウンロード</h3>
+          <p>すべての準備が整ったら、以下のボタンからZIP形式で一括保存できます。</p>
+          <button class="btn btn-primary" style="padding:15px 30px; font-size:18px;" onclick="downloadZip()">LINE用 theme.zip を生成</button>
+          <div id="missing-alert" style="margin-top:15px; color:#ef4444; font-weight:bold;"></div>
+        </div>
+        <div class="checklist-box">
+          <h3>🔍 全62ファイル 生成チェック（赤字は未作成）</h3>
+          <div id="checklist-output"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-sidebar" id="preview-sidebar">
+      <div class="preview-title-bar">
+        <h3 style="margin:0; font-size:13px; color:#475569;" id="preview-sidebar-title">📱 着せ替え実機風プレビュー</h3>
+        <span style="font-size:11px; color:#94a3b8;" id="preview-sidebar-hint">メニューを叩いてON/OFF切替</span>
+      </div>
+      <div id="passcode-toggle-bar" style="display:none; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <button class="btn active" id="pc-btn-off" onclick="setPasscodeState('off')" style="font-size:12px; padding:6px 10px;">未入力(OFF)</button>
+        <button class="btn" id="pc-btn-on" onclick="setPasscodeState('on')" style="font-size:12px; padding:6px 10px;">入力済み(ON)</button>
+        <button class="btn active" id="pc-btn-ios" onclick="setPasscodePlatform('ios')" style="font-size:12px; padding:6px 10px;">iOS</button>
+        <button class="btn" id="pc-btn-android" onclick="setPasscodePlatform('android')" style="font-size:12px; padding:6px 10px;">Android</button>
+        <button class="btn btn-primary" onclick="animatePasscodeEntry()" style="font-size:12px; padding:6px 10px;">▶ 入力アニメ</button>
+      </div>
+      <div class="phone-mockup">
+        <div class="phone-screen">
+          <div class="phone-header" id="phone-header-title">ホーム</div>
+          <div class="phone-body" id="phone-body-content">
+            </div>
+          <div class="phone-nav" id="phone-nav-bar">
+            <div class="phone-nav-item" id="phone-nav-item-home" onclick="selectTab('home')">
+              <img id="phone-nav-img-home" src="">
+              <span>ホーム</span>
+            </div>
+            <div class="phone-nav-item" id="phone-nav-item-talk" onclick="selectTab('talk')">
+              <img id="phone-nav-img-talk" src="">
+              <span>トーク</span>
+            </div>
+            <div class="phone-nav-item" id="phone-nav-item-voom" onclick="selectTab('voom')">
+              <img id="phone-nav-img-voom" src="">
+              <span>VOOM</span>
+            </div>
+            <div class="phone-nav-item" id="phone-nav-item-call" onclick="selectTab('call')">
+              <img id="phone-nav-img-call" src="">
+              <span>通話</span>
+            </div>
+            <div class="phone-nav-item" id="phone-nav-item-wallet" onclick="selectTab('wallet')">
+              <img id="phone-nav-img-wallet" src="">
+              <span>ウォレット</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="phone-nav-extra-panel" style="margin-top:10px;">
+        <div style="font-size:11px; color:#94a3b8; margin-bottom:6px;">その他のメニューアイコン（タップでON/OFF確認）</div>
+        <div class="phone-nav-extra">
+          <div class="phone-nav-item" id="phone-nav-item-news" onclick="toggleExtraIcon('news')">
+            <img id="phone-nav-img-news" src="">
+            <span>ニュース</span>
+          </div>
+          <div class="phone-nav-item" id="phone-nav-item-today" onclick="toggleExtraIcon('today')">
+            <img id="phone-nav-img-today" src="">
+            <span>TODAY</span>
+          </div>
+          <div class="phone-nav-item" id="phone-nav-item-shopping" onclick="toggleExtraIcon('shopping')">
+            <img id="phone-nav-img-shopping" src="">
+            <span>ショップ</span>
+          </div>
+          <div class="phone-nav-item" id="phone-nav-item-app" onclick="toggleExtraIcon('app')">
+            <img id="phone-nav-img-app" src="">
+            <span>アプリ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+
+
+
+<div id="bulk-eraser-modal" style="display:none;position:fixed;inset:0;background:rgba(20,30,24,.55);z-index:10001;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:14px;padding:16px;max-width:min(92vw,560px);width:100%;box-shadow:0 10px 36px rgba(0,0,0,.3);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <b id="bulk-eraser-title" style="font-size:15px;">🧽 消しゴム</b>
+      <span style="font-size:11px;color:#64748b;">入り込んだ隣のイラストなどをなぞって消してね</span>
+    </div>
+    <div style="text-align:center;background-image:linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;border:1px solid var(--border-color);border-radius:8px;padding:8px;">
+      <canvas id="bulk-eraser-canvas" style="max-width:100%;max-height:55vh;height:auto;touch-action:none;cursor:crosshair;"></canvas>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;">
+      <label style="font-size:12px;color:#4a5568;">大きさ <input type="range" id="bulk-eraser-size2" min="3" max="80" value="18" style="vertical-align:middle;width:120px;"></label>
+      <button class="btn" style="font-size:12px;padding:6px 12px;" onclick="undoPieceErase()">↩ 1つ戻す</button>
+      <span style="flex:1;"></span>
+      <button class="btn" style="font-size:13px;padding:8px 16px;" onclick="closePieceEraser(false)">やめる</button>
+      <button class="btn btn-primary" style="font-size:13px;padding:8px 20px;" onclick="closePieceEraser(true)">完了</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="bgApp" style="display:none"><div class="bgWrap">
+<h2>🫧 背景透過</h2>
+<p class="lead">画像を選ぶと、ブラウザの中のAIが背景を消してくれるよ。画像は外部に送られないよ。最初の1回だけ、AIモデル（数十MB）のダウンロードがあるよ。</p>
+<div id="bgDrop">📂 画像を選ぶ（ドラッグ＆ドロップ・貼り付けもOK）<input type="file" id="bgFile" accept="image/*" style="display:none"></div>
+<div id="bgStatus"></div>
+<div id="bgBarWrap"><div id="bgBar"></div></div>
+<div class="bgPrev">
+<figure><img id="bgBefore" alt=""><figcaption>元の画像</figcaption></figure>
+<figure><span id="bgResultWrap" class="bg-checker"><canvas id="bgResult" width="1" height="1"></canvas></span>
+<div class="bgBgBtns"><button data-bgbg="bg-checker">市松</button><button data-bgbg="bg-white">白</button><button data-bgbg="bg-black">黒</button><button data-bgbg="bg-green">蛍光グリーン</button></div>
+<figcaption>透過した画像</figcaption></figure>
+</div>
+<div class="bgBtns">
+<button id="bgToPaint" class="pri" disabled>🎨 ペイントへ送る</button>
+<button id="bgToSlice" disabled>✂️ 切り分けへ送る</button>
+<button id="bgSave" disabled>💾 PNG保存</button>
+</div>
+<div id="bgTools">
+<h3>🖌️ 手直しブラシ</h3>
+<div class="bgToolRow">
+<button id="bgBrushErase" class="on">消す</button>
+<button id="bgBrushRestore">復元</button>
+<label>ブラシの大きさ <input type="range" id="bgBrushSize" min="4" max="160" value="40"></label>
+<button id="bgUndo">↩ 一つ戻す</button>
+<span style="display:inline-flex;align-items:center;gap:4px;"><button id="bgZoomOut" aria-label="縮小">−</button><button id="bgZoomReset">100%</button><button id="bgZoomIn" aria-label="拡大">＋</button></span>
+</div>
+<p style="font-size:12px;color:#5b6a5f;margin:2px 0 12px;">透過した画像の上をなぞってね。「復元」は消えすぎたところを元画像に戻すよ。スマホは2本指ピンチ、PCはホイールで拡大縮小、Alt＋ドラッグで移動できるよ。</p>
+<h3>〰️ 境界調整</h3>
+<div class="bgToolRow">
+<label>透明に寄せる <input type="range" id="bgLow" min="0" max="254" value="60"></label>
+<label>不透明に寄せる <input type="range" id="bgHigh" min="1" max="255" value="200"></label>
+<button id="bgEdgeReset">初期値に戻す</button>
+</div>
+<p style="font-size:12px;color:#5b6a5f;margin:2px 0;">輪郭ぎわの半透明のもやもやを、透明・不透明のどちらに寄せるか調整できるよ。何度でもやり直せるよ。</p>
+</div>
+<p style="font-size:11px;color:#7a877d;margin-top:14px;">履歴や一括処理は、元の背景透過ツールの方が得意だよ。AIモデル（RMBG-1.4）は非商用ライセンスなので、個人利用の範囲で使ってね。</p>
+</div></div>
+
+
+<div id="themeMenu"></div>
 <script>
 const $=id=>document.getElementById(id);
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -946,7 +1366,7 @@ $('resize').onclick=()=>resize(Math.max(1,+$('cw').value|0),Math.max(1,+$('ch').
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const [w,h]=b.dataset.p.split(',').map(Number);$('cw').value=w;$('ch').value=h;resize(w,h)});
 $('zoom').oninput=()=>{const r=stage.getBoundingClientRect();zoomAt($('zoom').value/100,r.left+r.width/2,r.top+r.height/2)};
 $('size').oninput=()=>$('sizeo').textContent=$('size').value;$('tol').oninput=()=>$('tolo').textContent=$('tol').value;
-function importImg(f){if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{cancelPv();commit();push();const s=Math.min(1,W/im.width,H/im.height),w=im.width*s,h=im.height*s;layers.splice(cur+1,0,{c:mk(W,H),n:'画像'+(++cnt),v:true});cur++;X(layers[cur].c).drawImage(im,(W-w)/2,(H-h)/2,w,h);ui();setTool('move');render();$('msg').textContent='取り込みました。角の■で大きさ、上の○で回転を調整して「確定」。次は自動選択で背景を消そう。'};im.onerror=()=>$('msg').textContent='画像を読み込めませんでした。';im.src=r.result};r.readAsDataURL(f)}
+function importImg(f){if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{cancelPv();commit();push();const s=Math.min(1,W/im.width,H/im.height),w=im.width*s,h=im.height*s;layers.splice(cur+1,0,{c:mk(W,H),n:'画像'+(++cnt),v:true});cur++;X(layers[cur].c).drawImage(im,(W-w)/2,(H-h)/2,w,h);ui();setTool('move');render();$('msg').textContent='取り込みました。角の■で大きさ、上の○で回転を調整して「確定」。背景が残っていたら自動選択で消そう。透過済みなら、修整と白フチへ進んでね。'};im.onerror=()=>$('msg').textContent='画像を読み込めませんでした。';im.src=r.result};r.readAsDataURL(f)}
 $('imp').onclick=()=>$('file').click();$('file').onchange=e=>{importImg(e.target.files[0]);e.target.value=''};
 document.ondragover=e=>{if(document.body.dataset.mode==='paint')e.preventDefault()};document.ondrop=e=>{if(document.body.dataset.mode!=='paint')return;e.preventDefault();importImg(e.dataTransfer.files[0])};
 document.onpaste=e=>{if(document.body.dataset.mode!=='paint')return;const f=[...(e.clipboardData?.files||[])][0];if(f)importImg(f)};
@@ -2300,19 +2720,2233 @@ document.getElementById('openSorter').onclick = () => {
         showToast(msg);
     };
 </script>
+<script>(function(){
+
+let picaInstance = null;
+try {
+  if (typeof pica !== 'undefined') {
+    picaInstance = pica();
+  }
+} catch (e) {
+  console.log("Picaの初期化に失敗しました。標準リサイズを使用します。", e);
+}
+
+// --- データ構造定義 ---
+const groups = {
+  main_all: { step: 1, label: "メイン画像 (3サイズ一括)", targets: [
+    { file: "ios_thumbnail.png", w: 200, h: 284, req: true },
+    { file: "android_thumbnail.png", w: 136, h: 202, req: true },
+    { file: "store_thumbnail.png", w: 198, h: 278, req: true }
+  ]},
+  menu_talk_off: { step: 2, label: "トーク (OFF)", targets: [{ file: "i_03.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_03_g.png", w: 80, h: 56, req: true }] },
+  menu_talk_on: { step: 2, label: "トーク (ON)", targets: [{ file: "i_04.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_04_g.png", w: 80, h: 56, req: true }] },
+  menu_call_off: { step: 2, label: "通話 (OFF)", targets: [{ file: "i_07.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_07_g.png", w: 80, h: 56, req: true }] },
+  menu_call_on: { step: 2, label: "通話 (ON)", targets: [{ file: "i_08.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_08_g.png", w: 80, h: 56, req: true }] },
+  menu_news_off: { step: 2, label: "ニュース (OFF)", targets: [{ file: "i_25.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_25_g.png", w: 80, h: 56, req: true }] },
+  menu_news_on: { step: 2, label: "ニュース (ON)", targets: [{ file: "i_26.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_26_g.png", w: 80, h: 56, req: true }] },
+  menu_wallet_off: { step: 2, label: "ウォレット (OFF)", targets: [{ file: "i_27.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_27_g.png", w: 80, h: 56, req: true }] },
+  menu_wallet_on: { step: 2, label: "ウォレット (ON)", targets: [{ file: "i_28.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_28_g.png", w: 80, h: 56, req: true }] },
+  menu_home_off: { step: 2, label: "ホーム (OFF)", targets: [{ file: "i_29.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_29_g.png", w: 80, h: 56, req: true }] },
+  menu_home_on: { step: 2, label: "ホーム (ON)", targets: [{ file: "i_30.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_30_g.png", w: 80, h: 56, req: true }] },
+  menu_today_off: { step: 2, label: "TODAY (OFF)", targets: [{ file: "i_31.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_31_g.png", w: 80, h: 56, req: true }] },
+  menu_today_on: { step: 2, label: "TODAY (ON)", targets: [{ file: "i_32.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_32_g.png", w: 80, h: 56, req: true }] },
+  menu_voom_off: { step: 2, label: "VOOM (OFF)", targets: [{ file: "i_33.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_33_g.png", w: 80, h: 56, req: true }] },
+  menu_voom_on: { step: 2, label: "VOOM (ON)", targets: [{ file: "i_34.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_34_g.png", w: 80, h: 56, req: true }] },
+  menu_shop_off: { step: 2, label: "ショッピング (OFF)", targets: [{ file: "i_35.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_35_g.png", w: 80, h: 56, req: true }] },
+  menu_shop_on: { step: 2, label: "ショッピング (ON)", targets: [{ file: "i_36.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_36_g.png", w: 80, h: 56, req: true }] },
+  menu_app_off: { step: 2, label: "アプリ (OFF)", targets: [{ file: "i_37.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_37_g.png", w: 80, h: 56, req: true }] },
+  menu_app_on: { step: 2, label: "アプリ (ON)", targets: [{ file: "i_38.png", w: 128, h: 150, req: true, pad: 10 }, { file: "i_38_g.png", w: 80, h: 56, req: true }] }
+};
+
+for(let i=12; i<=19; i++) {
+  const type = (i % 2 === 0) ? "OFF" : "ON";
+  const num = Math.floor((i - 12) / 2) + 1;
+  groups[`passcode_${i}`] = {
+    step: 3,
+    label: `パスコード数字${num} (${type})`,
+    targets: [
+      { file: `i_${i}.png`, w: 120, h: 120, req: true },
+      { file: `a_${i}.png`, w: 116, h: 116, req: true }
+    ]
+  };
+}
+
+groups['profile_personal'] = { step: 4, label: "プロフィール個人", targets: [{ file: "i_20.png", w: 240, h: 240, req: true }, { file: "a_20.png", w: 247, h: 247, req: true }] };
+groups['profile_group'] = { step: 4, label: "プロフィールグループ", targets: [{ file: "i_21.png", w: 240, h: 240, req: true }, { file: "a_21.png", w: 247, h: 247, req: true }] };
+groups['bg_menu'] = { step: 4, label: "メニュー背景 (任意)", targets: [{ file: "i_11.png", w: 1472, h: 150, req: false }] };
+groups['bg_talk'] = { step: 4, label: "トーク背景 (iOS/Android・任意)", targets: [
+  { file: "i_22.png", w: 1482, h: 1334, req: false, maxSizeMB: 1 },
+  { file: "a_22.png", w: 1300, h: 1300, req: false, maxSizeMB: 1 }
+] };
+
+let currentStep = 1;
+let currentGroupKey = null;
+let bulkMode = 'bulk'; 
+let cropper = null;
+let bulkSelectedIndex = null;  
+let bulkIsDragging = false;
+let bulkDragMode = 'move'; 
+let bulkDragOffset = { x: 0, y: 0, sw: 0, sh: 0, sx: 0 };
+let bgMode = 'transparent';
+let lastLoadedFile = null; 
+
+// 📏 トーク背景：大きい画面での「上部が切れてカラースキンが見える」確認用の状態
+let bgTalkSliderPercent = 120; // 画面の縦の余裕（基準を100%とした割合）
+let bgTalkSkinColor = '#ffffff'; // 上部に見えるカラースキン（背景色）の確認用カラー
+
+// 🔐 パスコード画面プレビュー用の状態
+let passcodeState = 'off';          // 'off' | 'on' | 'anim'
+let passcodePlatform = 'ios';       // 'ios' | 'android'
+let passcodeSlotOn = [false, false, false, false];
+let passcodeAnimTimer = null;
+
+let bulkPiecesData = []; 
+let bulkCropBoxes = [];   
+let bulkAssignments = []; // 🏷️ 各検出枠に割り当てられた groupKey（bulkPiecesData/bulkCropBoxesと同じ並び順で連動）
+
+const imageStore = {}; 
+
+// プレビュー状態保持用
+let activeTab = 'home';
+// ニュース/TODAY/ショッピング/アプリ用（ナビバー本体には含まれないため個別にON/OFF管理）
+let extraIconState = { news: false, today: false, shopping: false, app: false };
+const extraIconMapping = {
+  news: { off: 'i_25.png', on: 'i_26.png', label: 'ニュース' },
+  today: { off: 'i_31.png', on: 'i_32.png', label: 'TODAY' },
+  shopping: { off: 'i_35.png', on: 'i_36.png', label: 'ショッピング' },
+  app: { off: 'i_37.png', on: 'i_38.png', label: 'アプリ' }
+};
+
+function toggleExtraIcon(name) {
+  extraIconState[name] = !extraIconState[name];
+  renderExtraIcons();
+}
+
+function renderExtraIcons() {
+  Object.keys(extraIconMapping).forEach(key => {
+    const isOn = extraIconState[key];
+    const fileKey = isOn ? extraIconMapping[key].on : extraIconMapping[key].off;
+    const imgEl = document.getElementById(`phone-nav-img-${key}`);
+    const itemEl = document.getElementById(`phone-nav-item-${key}`);
+    if (!imgEl || !itemEl) return;
+
+    if (imageStore[fileKey]) {
+      imgEl.src = `data:image/png;base64,${imageStore[fileKey]}`;
+      imgEl.style.display = 'block';
+      const dummy = itemEl.querySelector('.dummy-icon');
+      if (dummy) dummy.style.display = 'none';
+    } else {
+      imgEl.style.display = 'none';
+      let dummy = itemEl.querySelector('.dummy-icon');
+      if (!dummy) {
+        dummy = document.createElement('div');
+        dummy.className = 'dummy-icon';
+        itemEl.insertBefore(dummy, imgEl);
+      }
+      dummy.style.display = 'block';
+    }
+    itemEl.classList.toggle('active', isOn);
+  });
+}
+
+function togglePreviewPanel() {
+  const panel = document.getElementById('preview-sidebar');
+  if (!panel) return;
+  panel.style.display = (panel.style.display === 'none') ? 'flex' : 'none';
+}
+
+function selectTab(tabName) {
+  activeTab = tabName;
+  updateLivePreview();
+}
+
+// 📱 LINE風画面のリアルタイム書き換え処理
+// 🖼 トーク背景プレビューのサイズ計算
+// LINE公式ガイドラインでは、背景画像の最大サイズは「端末が横向きのとき」の横1482×縦1334pxで、
+// 「端末が縦向きのとき」は横640×縦1334pxしか表示に使われないと明記されている。
+// つまり通常の縦向き利用では、画像の横幅のうち中央の 640/1482 分（縦横比にすると 640:1334 ≒ 0.48）
+// しか画面に映らず、両端は大きく切れる。この比率を基準に、
+// プレビュー枠の「横幅」から本来あるべき「縦の実効サイズ」を仮想的に算出し、
+// その仮想サイズに対して cover 相当のスケール計算を行うことで、
+// プレビュー枠自体の実際の縦横比（PC/スマホ表示でサイズが変わっても）に左右されず、
+// 常に公式と同じ見え方（切り取られ方）を再現する。
+const TALK_BG_REF_ASPECT = 640 / 1334; // 公式ガイドライン記載の縦向き表示比率（横640:縦1334）
+function applyTalkBgSizing(bodyEl) {
+  const target = groups['bg_talk'] ? groups['bg_talk'].targets.find(t => t.file === 'i_22.png') : null;
+  const imgW = target ? target.w : 1482;
+  const imgH = target ? target.h : 1334;
+
+  const containerW = bodyEl.clientWidth || 260;
+  const virtualH = containerW / TALK_BG_REF_ASPECT; // 公式比率に基づく「仮想の縦幅」
+
+  const scale = Math.max(containerW / imgW, virtualH / imgH);
+  const displayedW = Math.round(imgW * scale);
+  const displayedH = Math.round(imgH * scale);
+
+  bodyEl.style.backgroundSize = `${displayedW}px ${displayedH}px`;
+  // 公式ガイドライン「イラストは端末の縦向き・横向きに関わらずセンター下揃えで配置される」に基づき、
+  // 横方向は中央基準（右基準ではない）で表示する。
+  bodyEl.style.backgroundPosition = 'center bottom';
+  bodyEl.style.backgroundRepeat = 'no-repeat';
+}
+
+function updateLivePreview() {
+  const tabs = ['home', 'talk', 'voom', 'call', 'wallet'];
+  const mapping = {
+    home: { off: 'i_29.png', on: 'i_30.png', label: 'ホーム' },
+    talk: { off: 'i_03.png', on: 'i_04.png', label: 'トーク' },
+    voom: { off: 'i_33.png', on: 'i_34.png', label: 'VOOM' },
+    call: { off: 'i_07.png', on: 'i_08.png', label: '通話' },
+    wallet: { off: 'i_27.png', on: 'i_28.png', label: 'ウォレット' }
+  };
+
+  // 1. ヘッダータイトルの更新
+  const headerEl = document.getElementById('phone-header-title');
+  if (headerEl) headerEl.innerText = mapping[activeTab].label;
+
+  // 2. メニュー背景の適用 (i_11.png)
+  const navEl = document.getElementById('phone-nav-bar');
+  if (navEl) {
+    if (imageStore['i_11.png']) {
+      navEl.style.backgroundImage = `url(data:image/png;base64,${imageStore['i_11.png']})`;
+    } else {
+      navEl.style.backgroundImage = 'none';
+      navEl.style.backgroundColor = '#ffffff';
+    }
+  }
+
+  // 3. 画面中央コンテンツの出し分け
+  const bodyEl = document.getElementById('phone-body-content');
+  if (bodyEl) {
+    if (activeTab === 'home') {
+      let avatarSrc = imageStore['i_20.png'] ? `data:image/png;base64,${imageStore['i_20.png']}` : '';
+      let avatarHtml = avatarSrc ? `<img src="${avatarSrc}" class="phone-avatar">` : `<div class="phone-avatar"></div>`;
+
+      // プロフィール画像(個人/グループ)が未設定の友だち・グループに表示されるデフォルト画像を反映
+      const personalSrc = imageStore['i_20.png'] ? `data:image/png;base64,${imageStore['i_20.png']}` : '';
+      const groupSrc = imageStore['i_21.png'] ? `data:image/png;base64,${imageStore['i_21.png']}` : '';
+      const personalAvatarHtml = personalSrc ? `<img src="${personalSrc}" class="phone-avatar-sm">` : `<div class="phone-avatar-sm"></div>`;
+      const groupAvatarHtml = groupSrc ? `<img src="${groupSrc}" class="phone-avatar-sm">` : `<div class="phone-avatar-sm"></div>`;
+
+      bodyEl.style.backgroundImage = 'none';
+      bodyEl.style.backgroundColor = '#ffffff';
+      bodyEl.innerHTML = `
+        <div class="phone-profile">
+          ${avatarHtml}
+          <div style="display:flex; flex-direction:column;">
+            <span class="phone-username">ブクシー (本の妖精)</span>
+            <span style="font-size:10px; color:#64748b; margin-top:2px;">着せ替え制作中！</span>
+          </div>
+        </div>
+        <div style="margin-top:12px; font-size:11px; font-weight:bold; color:#64748b; padding:0 2px;">お気に入り友達</div>
+        <div class="phone-dummy-list">
+          <div class="phone-dummy-item-user" style="display:flex; align-items:center; gap:8px; padding:0 8px; font-size:11px; color:#334155;">${personalAvatarHtml}<span>ジジ (歯車妖精)</span></div>
+          <div class="phone-dummy-item-user" style="display:flex; align-items:center; gap:8px; padding:0 8px; font-size:11px; color:#334155;">${personalAvatarHtml}<span>さくらひよこ</span></div>
+          <div class="phone-dummy-item-user" style="display:flex; align-items:center; gap:8px; padding:0 8px; font-size:11px; color:#334155;">${personalAvatarHtml}<span>たぬき</span></div>
+        </div>
+        <div style="margin-top:12px; font-size:11px; font-weight:bold; color:#64748b; padding:0 2px;">グループ</div>
+        <div class="phone-dummy-list">
+          <div class="phone-dummy-item-user" style="display:flex; align-items:center; gap:8px; padding:0 8px; font-size:11px; color:#334155;">${groupAvatarHtml}<span>本好きの会</span></div>
+        </div>
+      `;
+    } else if (activeTab === 'talk') {
+      // トーク背景 (i_22.png) の反映
+      // ※LINE公式ガイドラインでは「イラストは端末の向きに関わらずセンター下揃えで配置される」と
+      //   明記されており、横方向は中央基準・縦方向は下（入力欄の上）基準で固定表示される仕様。
+      //   画面に収まりきらない上側・左右両端だけがカットされる。
+      // さらに、単純な background-size:cover だと「プレビュー枠自体の縦横比」次第で
+      // 切り取られる量が公式と変わってしまう（枠が横長だと画像が大きく見えすぎる）ため、
+      // 公式のトーク画面を実測した縦横比を基準に、枠の実際のサイズによらず同じ見え方になるよう計算する。
+      if (imageStore['i_22.png']) {
+        bodyEl.style.backgroundImage = `url(data:image/png;base64,${imageStore['i_22.png']})`;
+        applyTalkBgSizing(bodyEl);
+      } else {
+        bodyEl.style.backgroundImage = 'none';
+        bodyEl.style.backgroundColor = '#7494c4'; // LINE標準風の青背景
+      }
+      bodyEl.innerHTML = `
+        <div class="chat-bubble left">こんにちは！新しく作ったメニューアイコンのテストはどう？</div>
+        <div class="chat-bubble right">すごくいい感じ！下のメニューを叩くとONとOFFがパッと切り替わるよ！</div>
+        <div class="chat-bubble left">本当だ！背景画像(i_22)も同時に確認できて便利だね✨</div>
+      `;
+    } else {
+      bodyEl.style.backgroundImage = 'none';
+      bodyEl.style.backgroundColor = '#ffffff';
+      bodyEl.innerHTML = `
+        <div style="text-align:center; color:#94a3b8; margin-top:60px; font-size:12px;">
+          ${mapping[activeTab].label}画面の表示サンプル
+        </div>
+      `;
+    }
+  }
+
+  // 4. ナビゲーションアイコン（ON/OFF画像）の動的反映
+  tabs.forEach(tab => {
+    const isImgActive = (tab === activeTab);
+    const fileKey = isImgActive ? mapping[tab].on : mapping[tab].off;
+    const imgEl = document.getElementById(`phone-nav-img-${tab}`);
+    const itemEl = document.getElementById(`phone-nav-item-${tab}`);
+
+    if (imgEl && itemEl) {
+      if (imageStore[fileKey]) {
+        imgEl.src = `data:image/png;base64,${imageStore[fileKey]}`;
+        imgEl.style.display = 'block';
+        const dummy = itemEl.querySelector('.dummy-icon');
+        if (dummy) dummy.style.display = 'none';
+      } else {
+        imgEl.style.display = 'none';
+        let dummy = itemEl.querySelector('.dummy-icon');
+        if (!dummy) {
+          dummy = document.createElement('div');
+          dummy.className = 'dummy-icon';
+          itemEl.insertBefore(dummy, imgEl);
+        }
+        dummy.style.display = 'block';
+      }
+      itemEl.classList.toggle('active', isImgActive);
+    }
+  });
+
+  renderExtraIcons();
+}
+
+// 🔐 パスコード画面プレビュー
+// LINEのパスコード画面は「4つの入力枠(未入力=OFF/入力済み=ON)」＋「固定デザインのテンキー」で構成される。
+// 枠の画像は i_12〜i_19 (iOS) / a_12〜a_19 (Android) で、各桁ごとに OFF/ON の2種類。
+function passcodeFileFor(slotIndex, isOn) {
+  // slotIndex: 1〜4
+  const num = (isOn ? 11 : 10) + slotIndex * 2;
+  const prefix = passcodePlatform === 'ios' ? 'i_' : 'a_';
+  return `${prefix}${num}.png`;
+}
+
+// ステップ3の間だけ、右側の実機風プレビューをパスコード画面に差し替える
+function renderPasscodeInSidebar() {
+  const headerEl = document.getElementById('phone-header-title');
+  if (headerEl) headerEl.innerText = 'パスコード';
+
+  const bodyEl = document.getElementById('phone-body-content');
+  if (!bodyEl) return;
+  bodyEl.style.backgroundImage = 'none';
+  bodyEl.style.backgroundColor = '#ffffff';
+  bodyEl.innerHTML = `
+    <div style="text-align:center; font-size:11px; color:#64748b; margin-top:6px;">パスコードを入力してください</div>
+    <div class="passcode-slots" id="passcode-slots" style="justify-content:center;"></div>
+    <div class="passcode-keypad" id="passcode-keypad"></div>
+  `;
+  renderPasscodePreview();
+}
+
+function setPasscodeState(state) {
+  if (passcodeAnimTimer) { clearInterval(passcodeAnimTimer); passcodeAnimTimer = null; }
+  passcodeState = state;
+  document.getElementById('pc-btn-off').classList.toggle('active', state === 'off');
+  document.getElementById('pc-btn-on').classList.toggle('active', state === 'on');
+  renderPasscodePreview();
+}
+
+function setPasscodePlatform(platform) {
+  passcodePlatform = platform;
+  document.getElementById('pc-btn-ios').classList.toggle('active', platform === 'ios');
+  document.getElementById('pc-btn-android').classList.toggle('active', platform === 'android');
+  renderPasscodePreview();
+}
+
+function renderPasscodePreview() {
+  const slotsEl = document.getElementById('passcode-slots');
+  if (!slotsEl) return; // ステップ3以外では要素が無い/非表示のためスキップ
+
+  slotsEl.innerHTML = '';
+  for (let i = 1; i <= 4; i++) {
+    const isOn = passcodeState === 'anim' ? passcodeSlotOn[i - 1] : (passcodeState === 'on');
+    const filename = passcodeFileFor(i, isOn);
+    const base64 = imageStore[filename];
+
+    const slot = document.createElement('div');
+    slot.className = 'passcode-slot';
+    slot.innerHTML = base64
+      ? `<img src="data:image/png;base64,${base64}">`
+      : `<span style="font-size:9px;color:#cbd5e1;">${i}</span>`;
+    slotsEl.appendChild(slot);
+  }
+
+  // テンキーはLINE側で固定デザインのため、参考として汎用の見た目のみ表示
+  const keypad = document.getElementById('passcode-keypad');
+  if (keypad && keypad.children.length === 0) {
+    ['1','2','3','4','5','6','7','8','9','','0','⌫'].forEach(k => {
+      const key = document.createElement('div');
+      key.className = 'passcode-key' + (k === '' ? ' empty' : '');
+      key.innerText = k;
+      keypad.appendChild(key);
+    });
+  }
+}
+
+function animatePasscodeEntry() {
+  if (passcodeAnimTimer) clearInterval(passcodeAnimTimer);
+  passcodeState = 'anim';
+  passcodeSlotOn = [false, false, false, false];
+  document.getElementById('pc-btn-off').classList.remove('active');
+  document.getElementById('pc-btn-on').classList.remove('active');
+  renderPasscodePreview();
+
+  let i = 0;
+  passcodeAnimTimer = setInterval(() => {
+    if (i < 4) {
+      passcodeSlotOn[i] = true;
+      renderPasscodePreview();
+      i++;
+    } else {
+      clearInterval(passcodeAnimTimer);
+      passcodeAnimTimer = null;
+      setTimeout(() => setPasscodeState('off'), 700);
+    }
+  }, 400);
+}
+
+function saveToLocalStorage() {
+  try {
+    localStorage.setItem('line_theme_backup', JSON.stringify(imageStore));
+  } catch (e) {
+    console.error("オートセーブに失敗しました(容量オーバーの可能性があります)", e);
+  }
+}
+
+function clearAllData() {
+  if (confirm("【警告】保存されているすべての画像データと作成状況を削除して初期化します。よろしいですか？")) {
+    localStorage.removeItem('line_theme_backup');
+    for (const key in imageStore) delete imageStore[key];
+    updateProgressBar();
+    updateLivePreview();
+    if(currentStep === 5) renderFinalCheck(); else {
+      if((currentStep === 2 || currentStep === 3) && bulkMode === 'bulk') switchBulkMode('bulk');
+      else selectGroup(currentGroupKey);
+    }
+    alert("初期化しました。");
+  }
+}
+
+function init() {
+  const backup = localStorage.getItem('line_theme_backup');
+  if (backup) {
+    try {
+      const parsed = JSON.parse(backup);
+      Object.assign(imageStore, parsed);
+      console.log("前回のデータを自動復元しました。");
+    } catch(e) {
+      console.error("バックアップデータの復元に失敗しました", e);
+    }
+  }
+  switchStep(1);
+  updateProgressBar();
+  updateLivePreview();
+}
+
+function resetBulkView() {
+  document.getElementById('bulk-pieces-container').innerHTML = '';
+  document.getElementById('bulk-pieces-container').style.display = 'none';
+  document.getElementById('bulk-submit-bar').style.display = 'none';
+  document.getElementById('bulk-overlay-section').style.display = 'none';
+  document.getElementById('bulk-setup-area').style.display = 'flex';
+  document.getElementById('bulk-reset-area').style.display = 'none';
+  document.getElementById('bulk-action-bar').style.display = 'none';
+  document.getElementById('bulk-img-preview-wrap').style.display = 'none';
+  document.getElementById('bulk-drop-hint').style.display = 'block';
+  document.getElementById('bulk-source-img').src = '';
+  document.getElementById('bulkImageLoader').value = '';
+  bulkPiecesData = [];
+  bulkCropBoxes = [];
+  bulkAssignments = [];
+  bulkSelectedIndex = null;
+}
+
+function showBulkSetup() {
+  document.getElementById('bulk-setup-area').style.display = 'flex';
+  document.getElementById('bulk-reset-area').style.display = 'none';
+  document.getElementById('bulk-pieces-container').innerHTML = '';
+  document.getElementById('bulk-pieces-container').style.display = 'none';
+  document.getElementById('bulk-submit-bar').style.display = 'none';
+  document.getElementById('bulk-overlay-section').style.display = 'none';
+  document.getElementById('bulk-action-bar').style.display = 'none';
+  document.getElementById('bulk-img-preview-wrap').style.display = 'none';
+  document.getElementById('bulk-drop-hint').style.display = 'block';
+  document.getElementById('bulk-source-img').src = '';
+  document.getElementById('bulkImageLoader').value = '';
+  bulkPiecesData = [];
+  bulkCropBoxes = [];
+  bulkAssignments = [];
+  bulkSelectedIndex = null;
+}
+
+function switchStep(stepNum) {
+  currentStep = stepNum;
+  document.querySelectorAll('.step-tab').forEach((tab, index) => {
+    tab.classList.toggle('active', index + 1 === stepNum);
+  });
+
+  const canBulk = (stepNum === 2 || stepNum === 3);
+  document.getElementById('bulk-mode-selector').style.display = canBulk ? 'flex' : 'none';
+
+  const isPasscodeStep = (stepNum === 3);
+  document.getElementById('passcode-toggle-bar').style.display = isPasscodeStep ? 'flex' : 'none';
+  document.getElementById('phone-nav-bar').style.display = isPasscodeStep ? 'none' : 'flex';
+  document.getElementById('phone-nav-extra-panel').style.display = isPasscodeStep ? 'none' : 'block';
+  document.getElementById('preview-sidebar-hint').style.display = isPasscodeStep ? 'none' : 'inline';
+  document.getElementById('preview-sidebar-title').innerText = isPasscodeStep ? '📱 パスコード画面プレビュー' : '📱 着せ替え実機風プレビュー';
+  if (isPasscodeStep) {
+    renderPasscodeInSidebar();
+  } else {
+    updateLivePreview();
+  }
+
+  if (stepNum === 5) {
+    document.getElementById('editor-view').style.display = 'none';
+    document.getElementById('bulk-view').style.display = 'none';
+    document.getElementById('final-view').style.display = 'grid';
+    renderFinalCheck();
+  } else if (canBulk) {
+    document.getElementById('final-view').style.display = 'none';
+    if (stepNum === 2) {
+      document.getElementById('bulk-view-title').innerText = "✨ メニュー画像シート 透過自動トリミング分割";
+    } else {
+      document.getElementById('bulk-view-title').innerText = "✨ パスコード画像シート 透過自動トリミング分割";
+    }
+    resetBulkView();
+    switchBulkMode(bulkMode);
+    renderSidebarList();
+  } else {
+    document.getElementById('editor-view').style.display = 'flex';
+    document.getElementById('bulk-view').style.display = 'none';
+    document.getElementById('final-view').style.display = 'none';
+    renderSidebarList();
+    const firstGroup = Object.keys(groups).find(key => groups[key].step === stepNum);
+    if(firstGroup) selectGroup(firstGroup);
+  }
+}
+
+function switchBulkMode(mode) {
+  bulkMode = mode;
+  document.getElementById('btn-mode-single').classList.toggle('active', mode === 'single');
+  document.getElementById('btn-mode-bulk').classList.toggle('active', mode === 'bulk');
+  
+  if (currentStep === 2 || currentStep === 3) {
+    if (mode === 'single') {
+      document.getElementById('editor-view').style.display = 'flex';
+      document.getElementById('bulk-view').style.display = 'none';
+      const firstGroup = Object.keys(groups).find(key => groups[key].step === currentStep);
+      if(firstGroup) selectGroup(firstGroup);
+    } else {
+      document.getElementById('editor-view').style.display = 'none';
+      document.getElementById('bulk-view').style.display = 'flex';
+      currentGroupKey = null;
+      renderSidebarList();
+    }
+  }
+}
+
+// 🔁 パスコード数字アイコン：現在の画像を選択した他の数字/状態にコピーする
+function duplicatePasscodeImage() {
+  if (!currentGroupKey || !currentGroupKey.startsWith('passcode_')) return;
+  const sourceGroup = groups[currentGroupKey];
+  const checkboxes = document.querySelectorAll('.passcode-dup-checkbox:checked');
+
+  if (checkboxes.length === 0) {
+    alert('複製先の数字/状態を選択してください。');
+    return;
+  }
+
+  checkboxes.forEach(cb => {
+    const targetGroup = groups[cb.value];
+    if (!targetGroup) return;
+    // targets（[iOS用ファイル, Android用ファイル]）の並び順が全パスコードグループで共通のため、
+    // 同じインデックス同士でファイルをコピーする
+    sourceGroup.targets.forEach((t, idx) => {
+      const destTarget = targetGroup.targets[idx];
+      if (destTarget && imageStore[t.file]) {
+        imageStore[destTarget.file] = imageStore[t.file];
+      }
+    });
+  });
+
+  renderSidebarList();
+  updateProgressBar();
+
+  const resultEl = document.getElementById('passcode-dup-result');
+  if (resultEl) {
+    resultEl.innerText = `✅ ${checkboxes.length}件に複製しました。`;
+  }
+  // チェックはリセットしておく（連続で別の組み合わせに複製しやすくするため）
+  checkboxes.forEach(cb => { cb.checked = false; });
+}
+
+function renderSidebarList() {
+  const sidebar = document.getElementById('sidebar-list');
+  sidebar.innerHTML = '';
+  
+  Object.keys(groups).forEach(key => {
+    const g = groups[key];
+    if (g.step !== currentStep) return;
+    
+    const isCompleted = g.targets.every(t => imageStore[t.file]);
+
+    const div = document.createElement('div');
+    div.className = `group-item ${key === currentGroupKey ? 'active' : ''} ${isCompleted ? 'completed' : ''}`;
+    div.onclick = () => {
+      if((currentStep === 2 || currentStep === 3) && bulkMode === 'bulk') {
+        switchBulkMode('single'); 
+      }
+      selectGroup(key);
+    };
+    div.innerHTML = `
+      <span>${g.label}</span>
+      <span class="badge">${isCompleted ? '✓ 完了' : g.targets.length + '枚出力'}</span>
+    `;
+    sidebar.appendChild(div);
+  });
+}
+
+function selectGroup(key) {
+  currentGroupKey = key;
+  renderSidebarList();
+
+  const g = groups[key];
+  document.getElementById('current-group-title').innerText = `${g.label} の編集・切り抜き`;
+  
+  if(cropper) {
+    cropper.destroy();
+    cropper = null;
+  }
+  document.getElementById('cropper-wrapper').style.display = 'none';
+  document.getElementById('drop-hint').style.display = 'block';
+  document.getElementById('btn-generate').disabled = true;
+  
+  if (lastLoadedFile) {
+    setupCropper(lastLoadedFile);
+  }
+
+  renderPreviews();
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file) { lastLoadedFile = file; loadImage(file); }
+}
+function handleDropZoneClick(e) {
+  if (!cropper) document.getElementById('imageLoader').click();
+}
+function handleFileSelect(input) {
+  const file = input.files[0];
+  if (file) { lastLoadedFile = file; loadImage(file); }
+  input.value = ''; 
+}
+function loadImage(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) { setupCropper(e.target.result); };
+  reader.readAsDataURL(file);
+}
+function setupCropper(imageSrc) {
+  document.getElementById('drop-hint').style.display = 'none';
+  const wrapper = document.getElementById('cropper-wrapper');
+  wrapper.style.display = 'block';
+  
+  const img = document.getElementById('cropper-target');
+  img.src = imageSrc;
+
+  if (cropper) cropper.destroy();
+
+  const g = groups[currentGroupKey];
+  const targetAspect = g.targets[0].w / g.targets[0].h;
+
+  cropper = new Cropper(img, {
+    // viewMode: 0 にすることで、切り抜き枠を元画像の範囲外まではみ出して配置できるようにしている。
+    // (アイコンが元画像の端にある場合でも、枠の中央に合わせられるようにするため)
+    // はみ出した部分は透明として書き出されるので、アイコン素材などでも問題なく使える。
+    viewMode: 0,
+    dragMode: 'move',
+    aspectRatio: targetAspect, 
+    autoCropArea: 0.9,
+    restore: false,
+    guides: true,
+    center: true,
+    highlight: false,
+    cropBoxMovable: true,
+    cropBoxResizable: true,
+    toggleDragModeOnDblclick: false,
+    minContainerWidth: 100,
+    minContainerHeight: 100
+  });
+  
+  document.getElementById('btn-generate').disabled = false;
+}
+
+function handleBulkDrop(e) {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if (file) { loadBulkImage(file); }
+}
+function handleBulkDropZoneClick(e) {
+  if(document.getElementById('bulk-img-preview-wrap').style.display === 'none') {
+    document.getElementById('bulkImageLoader').click();
+  }
+}
+function handleBulkFileSelect(input) {
+  const file = input.files[0];
+  if (file) { loadBulkImage(file); }
+  input.value = ''; 
+}
+function loadBulkImage(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = document.getElementById('bulk-source-img');
+    img.src = e.target.result;
+    img.onload = function() {
+      document.getElementById('bulk-drop-hint').style.display = 'none';
+      document.getElementById('bulk-img-preview-wrap').style.display = 'block';
+      document.getElementById('bulk-action-bar').style.display = 'flex';
+    };
+  };
+  reader.readAsDataURL(file);
+}
+
+function detectSheetRegions(img, ratio) {
+  const w = img.naturalWidth, h = img.naturalHeight;
+  const ac = document.createElement('canvas'), actx = ac.getContext('2d');
+  ac.width = w; ac.height = h;
+  actx.drawImage(img, 0, 0);
+  const data = actx.getImageData(0, 0, w, h).data;
+  const isOpaque = (x, y) => data[((y * w + x) * 4) + 3] >= 20;
+
+  const rowHasContent = [];
+  for (let y = 0; y < h; y++) {
+    let found = false;
+    for (let x = 0; x < w; x++) { if (isOpaque(x, y)) { found = true; break; } }
+    rowHasContent.push(found);
+  }
+  const bandsY = [];
+  let sY = -1;
+  for (let y = 0; y < h; y++) {
+    if (rowHasContent[y] && sY === -1) sY = y;
+    else if (!rowHasContent[y] && sY !== -1) { bandsY.push({ y: sY, h: y - sY }); sY = -1; }
+  }
+  if (sY !== -1) bandsY.push({ y: sY, h: h - sY });
+
+  const boxes = [];
+  bandsY.forEach(band => {
+    const colHasContent = [];
+    for (let x = 0; x < w; x++) {
+      let found = false;
+      for (let y = band.y; y < band.y + band.h; y++) { if (isOpaque(x, y)) { found = true; break; } }
+      colHasContent.push(found);
+    }
+    let sX = -1;
+    for (let x = 0; x < w; x++) {
+      if (colHasContent[x] && sX === -1) sX = x;
+      else if (!colHasContent[x] && sX !== -1) { addDetectedBox(sX, band.y, x - sX, band.h, boxes, w, h, ratio); sX = -1; }
+    }
+    if (sX !== -1) addDetectedBox(sX, band.y, w - sX, band.h, boxes, w, h, ratio);
+  });
+  return boxes;
+}
+
+function addDetectedBox(startX, startY, ow, oh, arr, imgW, imgH, ratio) {
+  const padding = 2;
+  const paddedW = ow + padding * 2;
+  const paddedH = oh + padding * 2;
+  let bw, bh;
+  if (paddedW / paddedH > ratio) { bw = paddedW; bh = paddedW / ratio; }
+  else { bh = paddedH; bw = paddedH * ratio; }
+  let sx = startX - padding - (bw - paddedW) / 2;
+  let sy = startY - padding - (bh - paddedH) / 2;
+  if (bw > imgW) { bw = imgW; sx = 0; bh = bw / ratio; }
+  if (bh > imgH) { bh = imgH; sy = 0; bw = bh * ratio; }
+  sx = Math.max(0, Math.min(sx, imgW - bw));
+  sy = Math.max(0, Math.min(sy, imgH - bh));
+  arr.push({ x: sx, y: sy, width: bw, height: bh });
+}
+
+let bulkEraseStrokes = [];
+let bulkEraseHistory = [];
+let bulkEraserOn = false;
+let bulkErasing = false;
+function toggleBulkEraser(){
+  bulkEraserOn = !bulkEraserOn;
+  const b = document.getElementById('bulk-eraser-btn');
+  if(b){ b.style.background = bulkEraserOn ? '#ff007b' : ''; b.style.color = bulkEraserOn ? '#fff' : ''; b.innerText = bulkEraserOn ? '🧽 消しゴムON（なぞって消す）' : '🧽 消しゴム'; }
+}
+function undoBulkErase(){
+  const idx = bulkEraseHistory.pop();
+  if(idx === undefined) return;
+  if(bulkEraseStrokes[idx]) bulkEraseStrokes[idx].pop();
+  renderBulkOverlay();
+  syncBulkPiece(idx);
+}
+function drawEraseStrokes(ctx, strokes, ox, oy){
+  if(!strokes || !strokes.length) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  strokes.forEach(st=>{
+    ctx.lineWidth = st.size;
+    ctx.beginPath();
+    st.points.forEach((pt,i)=>{ if(i===0) ctx.moveTo(pt.x-ox, pt.y-oy); else ctx.lineTo(pt.x-ox, pt.y-oy); });
+    if(st.points.length===1) ctx.lineTo(st.points[0].x-ox+0.1, st.points[0].y-oy);
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+function cropSheetToDataUrl(img, box, idx) {
+  const c = document.createElement('canvas');
+  c.width = box.width; c.height = box.height;
+  const cx = c.getContext('2d');
+  cx.drawImage(img, box.x, box.y, box.width, box.height, 0, 0, box.width, box.height);
+  if(idx !== undefined && idx !== null) drawEraseStrokes(cx, bulkEraseStrokes[idx], box.x, box.y);
+  return c.toDataURL('image/png');
+}
+
+function processBulkSplit() {
+  const img = document.getElementById('bulk-source-img');
+  if (!img.src || img.src === "") return;
+
+  document.getElementById('bulk-setup-area').style.display = 'none';
+  document.getElementById('bulk-reset-area').style.display = 'block';
+
+  const targetKeys = Object.keys(groups).filter(k => groups[k].step === currentStep);
+  const firstTarget = targetKeys.length > 0 ? groups[targetKeys[0]].targets[0] : { w: 1, h: 1 };
+  const ratio = firstTarget.w / firstTarget.h;
+
+  const boxes = detectSheetRegions(img, ratio);
+
+  if (boxes.length === 0) {
+    const container = document.getElementById('bulk-pieces-container');
+    container.innerHTML = '';
+    container.style.display = 'grid';
+    container.innerHTML = '<p style="color:#ef4444; font-weight:bold; padding:20px; margin:0;">⚠️ 透明な余白で区切られた領域を検出できませんでした。画像の背景が透過(PNG)になっているかご確認ください。</p>';
+    document.getElementById('bulk-submit-bar').style.display = 'none';
+    document.getElementById('bulk-overlay-section').style.display = 'none';
+    bulkPiecesData = [];
+    bulkCropBoxes = [];
+    bulkAssignments = [];
+    return;
+  }
+
+  bulkSelectedIndex = null;
+  document.getElementById('bulk-overlay-section').style.display = 'flex';
+
+  // 🗑️ ここでは検出された枠をそのまま採用（ゴミなどの誤検出は後から「🗑 この枠を削除」で除外できる）
+  bulkCropBoxes = boxes;
+  bulkEraseStrokes = boxes.map(() => []);
+  bulkEraseHistory = [];
+  bulkPiecesData = boxes.map((box, i) => cropSheetToDataUrl(img, box, i));
+  bulkAssignments = boxes.map((box, index) => index < targetKeys.length ? targetKeys[index] : '');
+
+  document.getElementById('bulk-submit-bar').style.display = 'block';
+  renderBulkPieceCards();
+  renderBulkOverlay();
+}
+
+// 📋 検出枠カード一覧を bulkPiecesData/bulkCropBoxes/bulkAssignments から再構築する。
+// 削除・並べ替え・自動割り当てなど、枠の構成が変わるたびにこの関数を呼び直す。
+function renderBulkPieceCards() {
+  const container = document.getElementById('bulk-pieces-container');
+  container.innerHTML = '';
+  container.style.display = 'grid';
+
+  const targetKeys = Object.keys(groups).filter(k => groups[k].step === currentStep);
+
+  bulkPiecesData.forEach((finalDataUrl, index) => {
+    const card = document.createElement('div');
+    card.className = 'preview-card';
+    card.style.display = 'flex';
+    card.style.flexDirection = 'column';
+    card.style.gap = '8px';
+    card.style.padding = '10px';
+
+    const imgWrap = document.createElement('div');
+    imgWrap.className = `preview-img-wrap preview-bg-check bg-mode-${bgMode}`;
+    imgWrap.style.minHeight = '100px';
+    imgWrap.style.height = '100px';
+    imgWrap.style.padding = '5px';
+    imgWrap.innerHTML = `<img id="bulk-img-preview-${index}" src="${finalDataUrl}" style="max-height:90px; max-width:100%; object-fit:contain;">`;
+
+    const actionWrap = document.createElement('div');
+    actionWrap.style.display = 'flex';
+    actionWrap.style.justifyContent = 'space-between';
+    actionWrap.style.alignItems = 'center';
+    actionWrap.style.gap = '4px';
+
+    const label = document.createElement('div');
+    label.innerText = `検出領域 #${index + 1}`;
+    label.style.fontSize = '12px';
+    label.style.color = '#4a5568';
+    label.style.fontWeight = 'bold';
+
+    const btnGroup = document.createElement('div');
+    btnGroup.style.display = 'flex';
+    btnGroup.style.gap = '4px';
+
+    const adjBtn = document.createElement('button');
+    adjBtn.className = 'btn';
+    adjBtn.style.padding = '3px 6px';
+    adjBtn.style.fontSize = '11px';
+    adjBtn.style.borderColor = 'var(--primary-color)';
+    adjBtn.style.color = 'var(--primary-color)';
+    adjBtn.innerText = '🎯 枠を選択';
+    adjBtn.title = 'この枠をキャンバス上で選択して位置・サイズを調整';
+    adjBtn.onclick = (e) => { e.stopPropagation(); selectBulkBox(index); };
+
+    const upBtn = document.createElement('button');
+    upBtn.className = 'btn';
+    upBtn.style.padding = '3px 6px';
+    upBtn.style.fontSize = '11px';
+    upBtn.innerText = '↑';
+    upBtn.title = '1つ前と順番を入れ替え';
+    upBtn.disabled = (index === 0);
+    upBtn.onclick = (e) => { e.stopPropagation(); moveBulkBox(index, -1); };
+
+    const downBtn = document.createElement('button');
+    downBtn.className = 'btn';
+    downBtn.style.padding = '3px 6px';
+    downBtn.style.fontSize = '11px';
+    downBtn.innerText = '↓';
+    downBtn.title = '1つ後ろと順番を入れ替え';
+    downBtn.disabled = (index === bulkPiecesData.length - 1);
+    downBtn.onclick = (e) => { e.stopPropagation(); moveBulkBox(index, 1); };
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn';
+    delBtn.style.padding = '3px 6px';
+    delBtn.style.fontSize = '11px';
+    delBtn.style.borderColor = '#ef4444';
+    delBtn.style.color = '#ef4444';
+    delBtn.innerText = '🗑';
+    delBtn.title = 'この検出枠を削除（ゴミなどの誤検出を除外）';
+    delBtn.onclick = (e) => { e.stopPropagation(); removeBulkBox(index); };
+
+    const eraseBtn = document.createElement('button');
+    eraseBtn.className = 'btn';
+    eraseBtn.style.padding = '3px 6px';
+    eraseBtn.style.fontSize = '11px';
+    eraseBtn.innerText = '🧽';
+    eraseBtn.title = 'この1枚を大きく表示して、入り込んだ隣のイラストなどを消す';
+    eraseBtn.onclick = (e) => { e.stopPropagation(); openPieceEraser(index); };
+    btnGroup.appendChild(eraseBtn);
+    btnGroup.appendChild(upBtn);
+    btnGroup.appendChild(downBtn);
+    btnGroup.appendChild(adjBtn);
+    btnGroup.appendChild(delBtn);
+
+    actionWrap.appendChild(label);
+    actionWrap.appendChild(btnGroup);
+
+    const select = document.createElement('select');
+    select.style.width = '100%';
+    select.style.fontSize = '12px';
+    select.style.padding = '4px';
+    select.style.borderRadius = '4px';
+    select.style.border = '1px solid var(--border-color)';
+
+    const optNone = document.createElement('option');
+    optNone.value = '';
+    optNone.innerText = '⚠️ 割り当てない';
+    select.appendChild(optNone);
+
+    targetKeys.forEach(key => {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.innerText = groups[key].label;
+      select.appendChild(opt);
+    });
+
+    select.value = bulkAssignments[index] || '';
+    select.onchange = () => { bulkAssignments[index] = select.value; };
+
+    card.appendChild(imgWrap);
+    card.appendChild(actionWrap);
+    card.appendChild(select);
+    container.appendChild(card);
+  });
+
+  if (bulkPiecesData.length !== targetKeys.length) {
+    const notice = document.createElement('p');
+    notice.style.cssText = 'color:#d97706; font-size:12px; font-weight:bold; grid-column:1/-1; margin:0 0 4px;';
+    notice.innerText = `⚠️ 検出領域数(${bulkPiecesData.length})と必要枚数(${targetKeys.length})が一致していません。不要な枠は🗑で削除、足りない場合は手動で調整してください。`;
+    container.prepend(notice);
+  }
+
+  highlightBulkCard(bulkSelectedIndex);
+}
+
+// 🗑️ ゴミ・誤検出などの不要な枠を一覧から削除する
+function removeBulkBox(index) {
+  if (index < 0 || index >= bulkPiecesData.length) return;
+  if (!confirm(`検出領域 #${index + 1} を削除します。よろしいですか？\n（元画像のゴミなどによる誤検出の除外に使えます）`)) return;
+
+  bulkPiecesData.splice(index, 1);
+  bulkCropBoxes.splice(index, 1);
+  bulkEraseStrokes.splice(index, 1);
+  bulkEraseHistory = bulkEraseHistory.filter(h => h !== index).map(h => h > index ? h - 1 : h);
+  bulkAssignments.splice(index, 1);
+  bulkSelectedIndex = null;
+
+  renderBulkPieceCards();
+  renderBulkOverlay();
+}
+
+// ↑↓ 枠の順番を入れ替える（削除で順序が崩れた後の微調整や、自動割り当て前の並び替えに使用）
+function moveBulkBox(index, dir) {
+  const newIndex = index + dir;
+  if (newIndex < 0 || newIndex >= bulkPiecesData.length) return;
+
+  [bulkPiecesData[index], bulkPiecesData[newIndex]] = [bulkPiecesData[newIndex], bulkPiecesData[index]];
+  [bulkCropBoxes[index], bulkCropBoxes[newIndex]] = [bulkCropBoxes[newIndex], bulkCropBoxes[index]];
+  [bulkEraseStrokes[index], bulkEraseStrokes[newIndex]] = [bulkEraseStrokes[newIndex], bulkEraseStrokes[index]];
+  bulkEraseHistory = bulkEraseHistory.map(h => h === index ? newIndex : (h === newIndex ? index : h));
+  [bulkAssignments[index], bulkAssignments[newIndex]] = [bulkAssignments[newIndex], bulkAssignments[index]];
+
+  bulkSelectedIndex = (bulkSelectedIndex === index) ? newIndex : (bulkSelectedIndex === newIndex ? index : bulkSelectedIndex);
+
+  renderBulkPieceCards();
+  renderBulkOverlay();
+}
+
+// 🔢 現在の枠の並び順（#1, #2, #3...）に沿って、トークOFF→トークON→通話OFF→...のように
+// 対応する割り当て先を先頭から順番に自動で振り直す。ゴミ枠を削除したり、↑↓で順番を整えた後に使う。
+function autoAssignBulkInOrder() {
+  const targetKeys = Object.keys(groups).filter(k => groups[k].step === currentStep);
+  if (bulkPiecesData.length === 0) return;
+
+  if (!confirm(`現在の枠の並び順（#1〜#${bulkPiecesData.length}）に沿って、「${targetKeys.map(k => groups[k].label).join('→')}」の順番で自動的に割り当てます。よろしいですか？`)) return;
+
+  bulkAssignments = bulkPiecesData.map((_, index) => index < targetKeys.length ? targetKeys[index] : '');
+  renderBulkPieceCards();
+}
+
+function getBulkRatio() {
+  const targetKeys = Object.keys(groups).filter(k => groups[k].step === currentStep);
+  const firstTarget = targetKeys.length > 0 ? groups[targetKeys[0]].targets[0] : { w: 1, h: 1 };
+  return firstTarget.w / firstTarget.h;
+}
+
+function renderBulkOverlay() {
+  const canvas = document.getElementById('bulk-overlay-canvas');
+  const sheetImg = document.getElementById('bulk-source-img');
+  if (!canvas || !sheetImg || !sheetImg.naturalWidth) return;
+
+  canvas.width = sheetImg.naturalWidth;
+  canvas.height = sheetImg.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(sheetImg, 0, 0);
+  bulkEraseStrokes.forEach(strokes=>drawEraseStrokes(ctx, strokes, 0, 0));
+
+  const lineW = Math.max(2, canvas.width * 0.0025);
+  bulkCropBoxes.forEach((b, i) => {
+    if (!b) return;
+    const isSel = bulkSelectedIndex === i;
+    ctx.lineWidth = lineW;
+    ctx.strokeStyle = isSel ? '#ff007b' : '#3b82f6';
+    ctx.strokeRect(b.x, b.y, b.width, b.height);
+
+    const labelH = Math.max(16, canvas.width * 0.014);
+    const label = `#${i + 1}`;
+    ctx.font = `bold ${labelH}px sans-serif`;
+    const labelW = ctx.measureText(label).width + 8;
+    ctx.fillStyle = isSel ? '#ff007b' : '#3b82f6';
+    ctx.fillRect(b.x, b.y, labelW, labelH + 4);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(label, b.x + 4, b.y + labelH);
+
+    if (isSel) {
+      ctx.fillStyle = '#ff007b';
+      const handleSize = Math.max(16, canvas.width * 0.02);
+      ctx.fillRect(b.x + b.width - handleSize, b.y + b.height - handleSize, handleSize, handleSize);
+    }
+  });
+}
+
+function getBulkCanvasPos(e) {
+  const canvas = document.getElementById('bulk-overlay-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const pos = e.touches ? e.touches[0] : e;
+  return {
+    px: (pos.clientX - rect.left) * (canvas.width / rect.width),
+    py: (pos.clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function onBulkCanvasStart(e) {
+  if (bulkCropBoxes.length === 0) return;
+  const { px, py } = getBulkCanvasPos(e);
+  if (bulkEraserOn) {
+    let hit = null;
+    for (let i = bulkCropBoxes.length - 1; i >= 0; i--) {
+      const b = bulkCropBoxes[i];
+      if (b && px > b.x && px < b.x + b.width && py > b.y && py < b.y + b.height) { hit = i; break; }
+    }
+    if (hit === null) return;
+    if (e.cancelable) e.preventDefault();
+    bulkSelectedIndex = hit;
+    if (!bulkEraseStrokes[hit]) bulkEraseStrokes[hit] = [];
+    const sizeEl = document.getElementById('bulk-eraser-size');
+    bulkEraseStrokes[hit].push({ size: sizeEl ? +sizeEl.value : 24, points: [{ x: px, y: py }] });
+    bulkEraseHistory.push(hit);
+    bulkErasing = true;
+    renderBulkOverlay();
+    highlightBulkCard(hit);
+    return;
+  }
+  let hitIndex = null;
+  for (let i = bulkCropBoxes.length - 1; i >= 0; i--) {
+    const b = bulkCropBoxes[i];
+    if (b && px > b.x && px < b.x + b.width && py > b.y && py < b.y + b.height) { hitIndex = i; break; }
+  }
+  if (hitIndex === null) {
+    bulkSelectedIndex = null;
+    renderBulkOverlay();
+    highlightBulkCard(null);
+    return;
+  }
+  if (e.cancelable) e.preventDefault();
+  bulkSelectedIndex = hitIndex;
+  const b = bulkCropBoxes[hitIndex];
+  const canvas = document.getElementById('bulk-overlay-canvas');
+  const handleArea = Math.max(e.touches ? 40 : 24, canvas.width * 0.025);
+  bulkDragMode = (px > b.x + b.width - handleArea && py > b.y + b.height - handleArea) ? 'resize' : 'move';
+  bulkDragOffset = { x: px - b.x, y: py - b.y, sw: b.width, sh: b.height, sx: px };
+  bulkIsDragging = true;
+  renderBulkOverlay();
+  highlightBulkCard(hitIndex);
+}
+
+function onBulkCanvasMove(e) {
+  if (bulkErasing && bulkSelectedIndex !== null) {
+    if (e.cancelable) e.preventDefault();
+    const pos = getBulkCanvasPos(e);
+    const strokes = bulkEraseStrokes[bulkSelectedIndex];
+    if (strokes && strokes.length) strokes[strokes.length-1].points.push({ x: pos.px, y: pos.py });
+    renderBulkOverlay();
+    return;
+  }
+  if (!bulkIsDragging || bulkSelectedIndex === null) return;
+  if (e.cancelable) e.preventDefault();
+  const { px, py } = getBulkCanvasPos(e);
+  const b = bulkCropBoxes[bulkSelectedIndex];
+  const canvas = document.getElementById('bulk-overlay-canvas');
+
+  if (bulkDragMode === 'move') {
+    b.x = Math.max(0, Math.min(px - bulkDragOffset.x, canvas.width - b.width));
+    b.y = Math.max(0, Math.min(py - bulkDragOffset.y, canvas.height - b.height));
+  } else {
+    const ratio = getBulkRatio();
+    let newW = Math.max(20, bulkDragOffset.sw + (px - bulkDragOffset.sx));
+    newW = Math.min(newW, canvas.width - b.x);
+    let newH = newW / ratio;
+    if (b.y + newH > canvas.height) { newH = canvas.height - b.y; newW = newH * ratio; }
+    b.width = newW;
+    b.height = newH;
+  }
+  renderBulkOverlay();
+}
+
+function onBulkCanvasEnd() {
+  if (bulkErasing) {
+    bulkErasing = false;
+    if (bulkSelectedIndex !== null) syncBulkPiece(bulkSelectedIndex);
+    return;
+  }
+  if (!bulkIsDragging) return;
+  bulkIsDragging = false;
+  if (bulkSelectedIndex !== null) syncBulkPiece(bulkSelectedIndex);
+}
+
+function syncBulkPiece(index) {
+  const box = bulkCropBoxes[index];
+  const sheetImg = document.getElementById('bulk-source-img');
+  if (!box || !sheetImg) return;
+  const dataUrl = cropSheetToDataUrl(sheetImg, box, index);
+  bulkPiecesData[index] = dataUrl;
+  const previewImg = document.getElementById(`bulk-img-preview-${index}`);
+  if (previewImg) previewImg.src = dataUrl;
+}
+
+function highlightBulkCard(index) {
+  const container = document.getElementById('bulk-pieces-container');
+  if (!container) return;
+  Array.from(container.querySelectorAll('.preview-card')).forEach((card, i) => {
+    card.style.outline = (index !== null && i === index) ? '3px solid #ff007b' : 'none';
+    card.style.outlineOffset = '2px';
+  });
+}
+
+function selectBulkBox(index) {
+  bulkSelectedIndex = index;
+  renderBulkOverlay();
+  highlightBulkCard(index);
+  const wrap = document.getElementById('bulk-overlay-wrap');
+  if (wrap) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+(function initBulkOverlayEvents() {
+  const canvas = document.getElementById('bulk-overlay-canvas');
+  if (!canvas) return;
+  canvas.addEventListener('mousedown', onBulkCanvasStart);
+  canvas.addEventListener('touchstart', onBulkCanvasStart, { passive: false });
+  window.addEventListener('mousemove', onBulkCanvasMove);
+  window.addEventListener('touchmove', onBulkCanvasMove, { passive: false });
+  window.addEventListener('mouseup', onBulkCanvasEnd);
+  window.addEventListener('touchend', onBulkCanvasEnd);
+
+  // 画面サイズが変わった際、トーク背景プレビューの切り取り位置がズレないよう再計算する
+  let talkBgResizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(talkBgResizeTimer);
+    talkBgResizeTimer = setTimeout(() => {
+      if (activeTab === 'talk') {
+        const bodyEl = document.getElementById('phone-body-content');
+        if (bodyEl && imageStore['i_22.png']) {
+          applyTalkBgSizing(bodyEl);
+        }
+      }
+    }, 150);
+  });
+})();
+
+async function applyBulkImagesToStore() {
+  if (bulkPiecesData.length === 0) return;
+
+  const stepName = currentStep === 2 ? "メニューボタン" : "パスコード";
+
+  if(!confirm(`調整・割り当て済みの設定に基づいて、全${stepName}画像を一括自動生成・リサイズします。よろしいですか？`)) return;
+
+  for (let i = 0; i < bulkPiecesData.length; i++) {
+    const groupKey = bulkAssignments[i];
+    if (!groupKey) continue; 
+
+    const dataUrl = bulkPiecesData[i];
+    const pieceImg = await new Promise((resolve) => {
+      const im = new Image();
+      im.src = dataUrl;
+      im.onload = () => resolve(im);
+    });
+
+    const g = groups[groupKey];
+
+    for (const target of g.targets) {
+      const destCanvas = document.createElement('canvas');
+      destCanvas.width = target.w;
+      destCanvas.height = target.h;
+      const ctx = destCanvas.getContext('2d');
+      ctx.clearRect(0, 0, target.w, target.h);
+
+      // 📏 pad指定がある場合、上下左右にその分の余白を残して小さめに配置する
+      const pad = target.pad || 0;
+      const drawAreaW = target.w - pad * 2;
+      const drawAreaH = target.h - pad * 2;
+
+      const ratio = Math.min(drawAreaW / pieceImg.width, drawAreaH / pieceImg.height);
+      const nw = Math.floor(pieceImg.width * ratio);
+      const nh = Math.floor(pieceImg.height * ratio);
+      const tx = Math.floor((target.w - nw) / 2);
+      const ty = Math.floor((target.h - nh) / 2);
+
+      if (picaInstance) {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = nw;
+        tempCanvas.height = nh;
+        await picaInstance.resize(pieceImg, tempCanvas, { features: ['js', 'wasm', 'ww'] });
+        ctx.drawImage(tempCanvas, tx, ty, nw, nh);
+      } else {
+        ctx.drawImage(pieceImg, 0, 0, pieceImg.width, pieceImg.height, tx, ty, nw, nh);
+      }
+
+      const outUrl = destCanvas.toDataURL('image/png');
+      imageStore[target.file] = outUrl.split(',')[1];
+    }
+  }
+
+  updateProgressBar();
+  saveToLocalStorage();
+  renderSidebarList();
+  updateLivePreview();
+  alert(`✨ 全${stepName}画像への一括生成・リサイズが完了しました！`);
+}
+
+async function generateDerivedImages() {
+  if (!cropper || !currentGroupKey) return;
+
+  const g = groups[currentGroupKey];
+  const genBtn = document.getElementById('btn-generate');
+  const originalBtnText = genBtn.innerText;
+  genBtn.disabled = true;
+  genBtn.innerText = '生成中...';
+
+  try {
+    const croppedCanvas = cropper.getCroppedCanvas();
+
+    for (const target of g.targets) {
+      const destCanvas = document.createElement('canvas');
+      destCanvas.width = target.w;
+      destCanvas.height = target.h;
+      const ctx = destCanvas.getContext('2d');
+      ctx.clearRect(0, 0, target.w, target.h);
+
+      // 📏 pad指定がある場合、上下左右にその分の余白を残して小さめに配置する
+      // （メニューアイコンなど、ピッタリに切り出すと公式より大きく見えてしまう画像向け）
+      const pad = target.pad || 0;
+      const drawAreaW = target.w - pad * 2;
+      const drawAreaH = target.h - pad * 2;
+
+      const ratio = Math.max(drawAreaW / croppedCanvas.width, drawAreaH / croppedCanvas.height);
+      const nw = Math.floor(croppedCanvas.width * ratio);
+      const nh = Math.floor(croppedCanvas.height * ratio);
+      const tx = Math.floor((target.w - nw) / 2);
+      const ty = Math.floor((target.h - nh) / 2);
+
+      if (picaInstance) {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = nw;
+        tempCanvas.height = nh;
+        await picaInstance.resize(croppedCanvas, tempCanvas, { features: ['js', 'wasm', 'ww'] });
+        ctx.drawImage(tempCanvas, tx, ty, nw, nh);
+      } else {
+        ctx.drawImage(croppedCanvas, tx, ty, nw, nh);
+      }
+
+      if (target.maxSizeMB) {
+        imageStore[target.file] = await canvasToSizedPngBase64(destCanvas, target.maxSizeMB * 1024 * 1024);
+      } else {
+        const dataUrl = destCanvas.toDataURL('image/png');
+        imageStore[target.file] = dataUrl.split(',')[1];
+      }
+    }
+
+    updateProgressBar();
+    saveToLocalStorage();
+    renderSidebarList();
+    renderPreviews();
+    updateLivePreview();
+  } catch (err) {
+    console.error('生成処理でエラーが発生しました:', err);
+    alert('画像の生成中にエラーが発生しました。お手数ですが、もう一度画像を選び直して生成をお試しください。\n(詳細: ' + err.message + ')');
+  } finally {
+    genBtn.disabled = false;
+    genBtn.innerText = originalBtnText;
+  }
+}
+
+function estimatePngBytes(dataUrl) {
+  const base64Len = dataUrl.length - dataUrl.indexOf(',') - 1;
+  return Math.ceil(base64Len * 3 / 4);
+}
+
+function arrayBufferToBase64(buffer) {
+  let binary = '';
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+// 解像度(縦横px)はそのまま維持し、PNGの色数だけを段階的に落として容量を抑える方式。
+// UPNG.jsが使えない場合のみ、フォールバックとして通常のcanvas書き出し(無圧縮)を返す。
+async function canvasToSizedPngBase64(canvas, maxBytes) {
+  const w = canvas.width, h = canvas.height;
+
+  if (typeof UPNG === 'undefined' || typeof pako === 'undefined') {
+    const dataUrl = canvas.toDataURL('image/png');
+    return dataUrl.split(',')[1];
+  }
+
+  try {
+    const ctx = canvas.getContext('2d');
+    const imgData = ctx.getImageData(0, 0, w, h);
+
+    // 1. まずは無圧縮(フルカラー・ロスレス)で容量を確認
+    let buf = UPNG.encode([imgData.data.buffer], w, h, 0);
+    if (!maxBytes || buf.byteLength <= maxBytes) {
+      return arrayBufferToBase64(buf);
+    }
+
+    // 2. 収まらない場合、解像度は変えずに色数のみ段階的に落として容量を抑える
+    const colorSteps = [256, 200, 160, 128, 96, 64, 48, 32, 24, 16, 12, 8, 6, 4];
+    for (const cnum of colorSteps) {
+      buf = UPNG.encode([imgData.data.buffer], w, h, cnum);
+      if (buf.byteLength <= maxBytes) {
+        return arrayBufferToBase64(buf);
+      }
+    }
+
+    // 3. 最後まで到達した場合は、最も容量を抑えられた状態（解像度は維持）のものを返す
+    return arrayBufferToBase64(buf);
+  } catch (err) {
+    console.error('PNG圧縮でエラーが発生したため、通常のPNG書き出しにフォールバックします:', err);
+    const dataUrl = canvas.toDataURL('image/png');
+    return dataUrl.split(',')[1];
+  }
+}
+
+function renderPreviews() {
+  const container = document.getElementById('derived-previews');
+  container.innerHTML = '';
+  if (!currentGroupKey) return;
+
+  const g = groups[currentGroupKey];
+  g.targets.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'preview-card';
+    
+    const base64 = imageStore[t.file];
+    const imgHtml = base64 ? `<img src="data:image/png;base64,${base64}">` : `<span style="color:#94a3b8;font-size:12px;">未生成</span>`;
+    
+    card.innerHTML = `
+      <div class="preview-img-wrap preview-bg-check bg-mode-${bgMode}">
+        ${imgHtml}
+      </div>
+      <div style="font-size:12px; font-weight:bold; color:var(--primary-color);">${t.file}</div>
+      <div style="font-size:11px; color:#64748b;">${t.w} × ${t.h} px</div>
+    `;
+    container.appendChild(card);
+  });
+
+  // 🔁 パスコード数字アイコン：生成した画像を他の数字/状態にも複製できるようにする
+  // (数字ごとに違う絵を使う場合もあれば、1と3、2と4のように同じ絵を使い回す場合もあるため)
+  if (currentGroupKey && currentGroupKey.startsWith('passcode_')) {
+    const isCurrentDone = g.targets.every(t => imageStore[t.file]);
+    const duplicateCard = document.createElement('div');
+    duplicateCard.style.cssText = 'width:100%; margin-top:10px;';
+
+    if (!isCurrentDone) {
+      duplicateCard.innerHTML = `
+        <div style="font-size:11px; color:#94a3b8;">
+          ※ この画像を生成すると、他の数字/状態にも複製できるようになります。
+        </div>
+      `;
+    } else {
+      const otherPasscodeGroups = Object.keys(groups).filter(k => k.startsWith('passcode_') && k !== currentGroupKey);
+      const checkboxesHtml = otherPasscodeGroups.map(k => `
+        <label style="display:flex; align-items:center; gap:6px; font-size:12px; padding:4px 0; cursor:pointer;">
+          <input type="checkbox" class="passcode-dup-checkbox" value="${k}">
+          ${groups[k].label}
+        </label>
+      `).join('');
+
+      duplicateCard.innerHTML = `
+        <div style="font-size:12px; font-weight:bold; color:var(--primary-color); margin-bottom:6px;">
+          🔁 この画像を他の数字/状態にも複製
+        </div>
+        <div style="font-size:11px; color:#64748b; margin-bottom:8px;">
+          数字ごとに違う絵を使わず、同じ絵を複数の数字（例：1と3、2と4、または全部同じ）に使い回したい場合は、複製先を選んでまとめて反映できます。
+        </div>
+        <div style="display:flex; flex-direction:column; border:1px solid var(--border-color); border-radius:6px; padding:8px 10px; max-height:180px; overflow-y:auto;">
+          ${checkboxesHtml}
+        </div>
+        <button onclick="duplicatePasscodeImage()" style="margin-top:8px; padding:8px 14px; background:var(--primary-color); color:#fff; border:none; border-radius:6px; font-size:12px; cursor:pointer;">
+          選択した項目にこの画像を複製する
+        </button>
+        <div id="passcode-dup-result" style="font-size:11px; margin-top:6px; color:#16a34a;"></div>
+      `;
+    }
+    container.appendChild(duplicateCard);
+  }
+
+  // 🔁 メニュー背景は横方向にリピートして表示される仕様のため、
+  // つなぎ目(右端と左端)が綺麗に繋がっているか確認できるプレビューを追加表示する。
+  if (currentGroupKey === 'bg_menu' && imageStore['i_11.png']) {
+    const repeatCard = document.createElement('div');
+    repeatCard.style.cssText = 'width:100%; margin-top:10px;';
+    repeatCard.innerHTML = `
+      <div style="font-size:12px; font-weight:bold; color:var(--primary-color); margin-bottom:6px;">
+        🔁 つなぎ目チェック
+      </div>
+      <div style="font-size:11px; color:#64748b; margin-bottom:8px;">
+        実際のLINE画面では、この画像が横方向に連続して繰り返し表示されます（画像の右端の直後に、同じ画像の左端がまた続きます）。
+        そのため「画像の右端」と「画像の左端」の柄・色が滑らかに繋がっている必要があります。
+      </div>
+      <div style="font-size:11px; font-weight:bold; margin-bottom:4px;">① タイル表示（実際に3枚並べた見え方）</div>
+      <canvas id="menu-tile-canvas" style="width:100%; max-width:100%; border:1px solid var(--border-color); border-radius:6px; display:block;"></canvas>
+      <div style="font-size:11px; font-weight:bold; margin:10px 0 4px;">② つなぎ目クローズアップ（右端 → 左端 の境界を拡大）</div>
+      <canvas id="menu-seam-canvas" style="width:100%; max-width:400px; border:1px solid var(--border-color); border-radius:6px; display:block;"></canvas>
+      <div style="font-size:11px; color:#64748b; margin-top:6px;">
+        中央の赤い点線が「右端と左端の境目」です。ここで柄・色が不自然に途切れている場合はリピートがズレています。切り抜き位置を調整してもう一度生成してください。
+      </div>
+    `;
+    container.appendChild(repeatCard);
+    drawMenuSeamCheck(imageStore['i_11.png']);
+
+    // 🚨 メニュー背景：下部100px・左右端の透過チェック（フォーマット規定違反の自動検出）
+    // 公式規定：イラスト部分の高さは100～150px、画像下部100pxエリアは透過不可（上部の透過はOK）。
+    // わずかな透過は見た目で気づきにくいため、下部100pxを拡大しマゼンタ色で強調表示する。
+    const alphaCheckCard = document.createElement('div');
+    alphaCheckCard.style.cssText = 'width:100%; margin-top:14px; padding-top:10px; border-top:1px dashed var(--border-color);';
+    alphaCheckCard.innerHTML = `
+      <div style="font-size:12px; font-weight:bold; color:var(--primary-color); margin-bottom:6px;">
+        🚨 透過チェック（下部100px・左右端）
+      </div>
+      <div style="font-size:11px; color:#64748b; margin-bottom:8px;">
+        公式フォーマット規定：イラスト部分の高さは100px～150pxで設定が必要で、画像下部100px（下から100pxのエリア）は背景の透過ができません（上部0px～50px程度の透過はOKです）。
+        下の帯は画像下部100pxを縦に4倍拡大したものです。1pxでも透過しているピクセルがあればマゼンタ色で強調表示されるので、見た目で気づきにくいわずかな透過も確認できます。
+      </div>
+      <div id="menu-alpha-badge" style="font-size:13px; font-weight:bold; margin-bottom:6px;"></div>
+      <div id="menu-alpha-detail" style="font-size:11px; color:#ef4444; margin-bottom:8px; line-height:1.6;"></div>
+      <canvas id="menu-alpha-canvas" style="width:100%; max-width:100%; border:1px solid var(--border-color); border-radius:6px; display:block;"></canvas>
+      <div style="font-size:10px; color:#94a3b8; margin-top:4px;">
+        ※青い枠線＝下部100pxの保護エリア境界／枠の左右端＝画像の左右のふち。マゼンタ表示されている箇所が透過ピクセルです（濃いほど透過度が高い）。
+      </div>
+    `;
+    container.appendChild(alphaCheckCard);
+    renderMenuAlphaCheck(imageStore['i_11.png']);
+  }
+
+  // 📏 トーク背景：画面が大きい端末で「上部が切れてカラースキンが見える」問題の確認用プレビュー
+  // 公式ガイドライン：「トークルーム背景画像を登録した場合、画面サイズが大きい一部の端末では
+  // 画像の上部が切れ、カラースキンが表示されます。」
+  // → 画像は伸縮せず下揃え・固定サイズで表示されるため、画面が縦に長い端末ほど、
+  //   画像が届かない上部にそのままカラースキン（背景色）が見えてしまう。
+  if (currentGroupKey === 'bg_talk' && imageStore['i_22.png']) {
+    const bigScreenCard = document.createElement('div');
+    bigScreenCard.style.cssText = 'width:100%; margin-top:10px;';
+    bigScreenCard.innerHTML = `
+      <div style="font-size:12px; font-weight:bold; color:var(--primary-color); margin-bottom:6px;">
+        📏 画面が大きい端末での見え方チェック（背景色/カラースキンの見切れ確認）
+      </div>
+      <div style="font-size:11px; color:#64748b; margin-bottom:8px;">
+        公式ガイドラインには「画面サイズが大きい一部の端末では画像の上部が切れ、カラースキンが表示されます」と明記されています。
+        画像は伸縮せず下揃えで固定表示されるため、画面が縦に長い端末ほど、画像が届かない上部にそのまま背景色（カラースキン）が見えます。
+        スライダーで画面の縦の余裕を変化させて、上部の見え方を確認してください。
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+        <label style="font-size:11px; color:#334155;">画面の縦の余裕：<span id="bgtalk-slider-val">${bgTalkSliderPercent}</span>%</label>
+        <input type="range" id="bgtalk-height-slider" min="100" max="170" step="5" value="${bgTalkSliderPercent}" style="width:140px;" oninput="onBgTalkSliderChange(this.value)">
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+        <label style="font-size:11px; color:#334155;">背景色（カラースキンの色）：</label>
+        <input type="color" id="bgtalk-skin-color" value="${bgTalkSkinColor}" onchange="onBgTalkColorChange(this.value)">
+        <span style="font-size:11px; color:#94a3b8;">👆 下の画像プレビューをクリックすると、その位置の色をスポイトで取得できます</span>
+      </div>
+      <div id="bgtalk-mock-wrap" style="width:220px; border:1px solid var(--border-color); border-radius:6px; overflow:hidden; position:relative; background:${bgTalkSkinColor};">
+        <canvas id="bgtalk-largescreen-canvas" style="display:block; position:absolute; bottom:0; left:0; cursor:crosshair;" title="クリックでこの位置の色を取得"></canvas>
+      </div>
+      <div style="font-size:11px; color:#64748b; margin-top:6px;">
+        上の余白部分が「カラースキンが見えてしまう部分」です。この余白と背景画像の境目が不自然な場合は、境目に近い色を画像からスポイトで取得して背景色に指定するか、画像の端をその色に合わせて作り直してください。
+      </div>
+    `;
+    container.appendChild(bigScreenCard);
+    renderBgTalkLargeScreenCheck();
+  }
+}
+
+// 📏 大画面チェック用プレビューの描画（スライダー/カラー変更時にも呼び直す）
+function renderBgTalkLargeScreenCheck() {
+  const wrap = document.getElementById('bgtalk-mock-wrap');
+  const canvas = document.getElementById('bgtalk-largescreen-canvas');
+  if (!wrap || !canvas || !imageStore['i_22.png']) return;
+
+  const mockWidth = 220; // モック表示用の固定幅(px)
+  const target = groups['bg_talk'] ? groups['bg_talk'].targets.find(t => t.file === 'i_22.png') : null;
+  const imgW = target ? target.w : 1482;
+  const imgH = target ? target.h : 1334;
+
+  // 通常のリアルタイムプレビューと同じ計算式で「実際に表示される画像サイズ」を求める
+  const virtualH = mockWidth / TALK_BG_REF_ASPECT;
+  const scale = Math.max(mockWidth / imgW, virtualH / imgH);
+  const displayedW = Math.round(imgW * scale);
+  const displayedH = Math.round(imgH * scale);
+
+  const wrapHeight = Math.round(displayedH * (bgTalkSliderPercent / 100));
+  wrap.style.height = `${wrapHeight}px`;
+  wrap.style.backgroundColor = bgTalkSkinColor;
+
+  canvas.width = displayedW;
+  canvas.height = displayedH;
+  canvas.style.width = `${displayedW}px`;
+  canvas.style.height = `${displayedH}px`;
+  // センター基準で表示するため、モック幅との差分だけ左にオフセットする
+  canvas.style.left = `${Math.round((mockWidth - displayedW) / 2)}px`;
+
+  const img = new Image();
+  img.onload = function() {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, displayedW, displayedH);
+  };
+  img.src = `data:image/png;base64,${imageStore['i_22.png']}`;
+
+  canvas.onclick = function(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const x = Math.floor((e.clientX - rect.left) * scaleX);
+    const y = Math.floor((e.clientY - rect.top) * scaleY);
+    const ctx = canvas.getContext('2d');
+    try {
+      const pixel = ctx.getImageData(x, y, 1, 1).data;
+      const hex = '#' + [pixel[0], pixel[1], pixel[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+      bgTalkSkinColor = hex;
+      const colorInput = document.getElementById('bgtalk-skin-color');
+      if (colorInput) colorInput.value = hex;
+      wrap.style.backgroundColor = hex;
+    } catch (err) {
+      console.log('画像からの色取得に失敗しました', err);
+    }
+  };
+}
+
+function onBgTalkSliderChange(val) {
+  bgTalkSliderPercent = parseInt(val, 10);
+  const label = document.getElementById('bgtalk-slider-val');
+  if (label) label.innerText = val;
+  renderBgTalkLargeScreenCheck();
+}
+
+function onBgTalkColorChange(val) {
+  bgTalkSkinColor = val;
+  const wrap = document.getElementById('bgtalk-mock-wrap');
+  if (wrap) wrap.style.backgroundColor = val;
+}
+
+// 🔁 メニュー背景のつなぎ目チェック用描画処理
+// ①画像を3枚横に並べたタイル表示 と ②右端+左端を直接くっつけたクローズアップ表示 を作る
+function drawMenuSeamCheck(base64) {
+  const img = new Image();
+  img.onload = function() {
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+
+    // ① タイル表示：同じ画像を3枚、隙間なく横に並べる
+    const tileCanvas = document.getElementById('menu-tile-canvas');
+    if (tileCanvas) {
+      tileCanvas.width = iw * 3;
+      tileCanvas.height = ih;
+      const tctx = tileCanvas.getContext('2d');
+      for (let i = 0; i < 3; i++) {
+        tctx.drawImage(img, iw * i, 0);
+      }
+    }
+
+    // ② つなぎ目クローズアップ：右端の一部 + 左端の一部を隣り合わせに描画し、2倍拡大
+    const seamCanvas = document.getElementById('menu-seam-canvas');
+    if (seamCanvas) {
+      const stripW = Math.max(20, Math.min(150, Math.round(iw * 0.12))); // 端から切り出す幅(元画像px)
+      const zoom = 2;
+      seamCanvas.width = stripW * 2 * zoom;
+      seamCanvas.height = ih * zoom;
+      const sctx = seamCanvas.getContext('2d');
+      sctx.imageSmoothingEnabled = false;
+
+      // 右端 stripW px を左半分に描画
+      sctx.drawImage(img, iw - stripW, 0, stripW, ih, 0, 0, stripW * zoom, ih * zoom);
+      // 左端 stripW px を右半分に描画
+      sctx.drawImage(img, 0, 0, stripW, ih, stripW * zoom, 0, stripW * zoom, ih * zoom);
+
+      // 境目に赤い点線を描画
+      sctx.save();
+      sctx.strokeStyle = 'rgba(239,68,68,0.85)';
+      sctx.lineWidth = 2;
+      sctx.setLineDash([6, 6]);
+      sctx.beginPath();
+      sctx.moveTo(stripW * zoom, 0);
+      sctx.lineTo(stripW * zoom, ih * zoom);
+      sctx.stroke();
+      sctx.restore();
+    }
+  };
+  img.src = `data:image/png;base64,${base64}`;
+}
+
+// 🚨 メニュー背景：下部100px・左右端の透過（アルファ<255）を検出する
+// 公式フォーマット規定：イラスト部分の高さは100～150px＝画像下部100pxエリアは透過不可（上部の透過はOK）
+function analyzeMenuBgAlpha(imgEl) {
+  const iw = imgEl.naturalWidth, ih = imgEl.naturalHeight;
+  const c = document.createElement('canvas');
+  c.width = iw; c.height = ih;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(imgEl, 0, 0);
+  const { data } = ctx.getImageData(0, 0, iw, ih);
+
+  const PROTECT_PX = 100; // 📏 下部100pxは透過禁止（公式規定）
+  const protectedFromY = Math.max(0, ih - PROTECT_PX);
+
+  let bottomCount = 0, leftCount = 0, rightCount = 0, minAlpha = 255, firstY = null;
+  for (let y = protectedFromY; y < ih; y++) {
+    for (let x = 0; x < iw; x++) {
+      const a = data[(y * iw + x) * 4 + 3];
+      if (a < 255) {
+        bottomCount++;
+        if (firstY === null) firstY = y;
+        if (a < minAlpha) minAlpha = a;
+        if (x === 0) leftCount++;
+        if (x === iw - 1) rightCount++;
+      }
+    }
+  }
+
+  return { iw, ih, protectedFromY, bottomCount, leftCount, rightCount, minAlpha: bottomCount ? minAlpha : 255, firstY, data };
+}
+
+function renderMenuAlphaCheck(base64) {
+  const img = new Image();
+  img.onload = function() {
+    const r = analyzeMenuBgAlpha(img);
+    const badge = document.getElementById('menu-alpha-badge');
+    const detail = document.getElementById('menu-alpha-detail');
+    const canvas = document.getElementById('menu-alpha-canvas');
+    if (!badge || !detail || !canvas) return;
+
+    if (r.bottomCount === 0) {
+      badge.innerHTML = '✅ OK：下部100px・左右端に透過ピクセルは検出されませんでした';
+      badge.style.color = 'var(--primary-color)';
+      detail.innerHTML = '';
+    } else {
+      badge.innerHTML = `⚠️ NG：下部100pxエリア内に透過ピクセルが ${r.bottomCount.toLocaleString()} 個 検出されました（このままだとリジェクトの可能性があります）`;
+      badge.style.color = '#ef4444';
+      const lines = [];
+      lines.push(`最初に検出された位置：画像上端から ${r.firstY}px目（下部保護エリアの開始位置＝${r.protectedFromY}px）`);
+      lines.push(`検出された最小アルファ値：${r.minAlpha} / 255（255未満はすべて透過として検出しています）`);
+      if (r.leftCount > 0) lines.push(`⬅️ 左端（x=0）で ${r.leftCount.toLocaleString()} 個の透過ピクセルを検出`);
+      if (r.rightCount > 0) lines.push(`➡️ 右端（x=${r.iw - 1}）で ${r.rightCount.toLocaleString()} 個の透過ピクセルを検出`);
+      detail.innerHTML = lines.map(l => `<div>${l}</div>`).join('');
+    }
+
+    // 下部100pxを縦4倍に拡大して描画し、透過ピクセルをマゼンタでオーバーレイ表示
+    const zoomY = 4;
+    const bandH = Math.min(100, r.ih - r.protectedFromY);
+    canvas.width = r.iw;
+    canvas.height = bandH * zoomY;
+    const cctx = canvas.getContext('2d');
+    cctx.imageSmoothingEnabled = false;
+    cctx.drawImage(img, 0, r.protectedFromY, r.iw, bandH, 0, 0, r.iw, canvas.height);
+
+    for (let y = r.protectedFromY; y < r.ih; y++) {
+      for (let x = 0; x < r.iw; x++) {
+        const a = r.data[(y * r.iw + x) * 4 + 3];
+        if (a < 255) {
+          const relY = (y - r.protectedFromY) * zoomY;
+          const strength = Math.max(0.35, (255 - a) / 255); // 透過が強いほど濃く表示
+          cctx.fillStyle = `rgba(255, 0, 200, ${strength})`;
+          cctx.fillRect(x, relY, 1, zoomY);
+        }
+      }
+    }
+
+    // 保護エリアの枠線と左右端の目印（青）
+    cctx.strokeStyle = 'rgba(59,130,246,0.9)';
+    cctx.lineWidth = 2;
+    cctx.strokeRect(1, 1, r.iw - 2, canvas.height - 2);
+    cctx.fillStyle = 'rgba(59,130,246,0.9)';
+    cctx.fillRect(0, 0, 3, canvas.height);
+    cctx.fillRect(r.iw - 3, 0, 3, canvas.height);
+  };
+  img.src = `data:image/png;base64,${base64}`;
+}
+
+function changeBgMode(mode) {
+  bgMode = mode;
+  document.querySelectorAll('.preview-bg-check').forEach(el => {
+    el.className = `preview-img-wrap preview-bg-check bg-mode-${mode}`;
+  });
+}
+
+function updateProgressBar() {
+  const allTargetFiles = [];
+  Object.values(groups).forEach(g => g.targets.forEach(t => allTargetFiles.push(t.file)));
+  
+  const total = allTargetFiles.length;
+  const current = Object.keys(imageStore).filter(key => allTargetFiles.includes(key)).length;
+  
+  const percent = Math.floor((current / total) * 100);
+  document.getElementById('progress-bar').style.width = `${percent}%`;
+  document.getElementById('progress-text').innerText = `作成状況: ${percent}% (${current} / ${total}枚)`;
+
+  if (currentStep === 3) renderPasscodePreview();
+}
+
+function renderFinalCheck() {
+  const output = document.getElementById('checklist-output');
+  const alertBox = document.getElementById('missing-alert');
+  output.innerHTML = '';
+  
+  let missingRequiredCount = 0;
+
+  Object.values(groups).forEach(g => {
+    g.targets.forEach(t => {
+      const exists = !!imageStore[t.file];
+      const isReq = t.req;
+      
+      if (!exists && isReq) missingRequiredCount++;
+
+      const item = document.createElement('div');
+      item.className = `check-item ${exists ? 'ok' : (isReq ? 'missing' : '')}`;
+      item.innerHTML = `
+        <span>${exists ? '💚' : (isReq ? '❌' : '⚪')}</span>
+        <strong>${t.file}</strong> 
+        <span style="font-size:12px;color:#64748b;">(${g.label} - ${t.w}x${t.h}px ${isReq ? '' : '※任意'})</span>
+      `;
+      output.appendChild(item);
+    });
+  });
+
+  if (missingRequiredCount > 0) {
+    alertBox.innerText = `⚠️ 必須画像がまだ ${missingRequiredCount} 枚不足しています。このままZIP化できますが、LINEへの登録時にエラーになる可能性があります。`;
+    alertBox.style.color = "#ef4444";
+  } else {
+    alertBox.innerText = `✨ 素晴らしい！すべての必須画像が揃っています！`;
+    alertBox.style.color = "var(--primary-color)";
+  }
+}
+
+function downloadZip() {
+  if (Object.keys(imageStore).length === 0) {
+    alert("画像が1枚も生成されていません。");
+    return;
+  }
+  
+  const zip = new JSZip();
+  for (const [filename, base64Data] of Object.entries(imageStore)) {
+    zip.file(filename, base64Data, { base64: true });
+  }
+
+  zip.generateAsync({ type: "blob" }).then(function(content) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(content);
+    link.download = "theme.zip";
+    if (window.__studioSaveBlob) window.__studioSaveBlob(content, "theme.zip"); else link.click();
+  });
+}
+
+function exportTemplate() {
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(imageStore));
+  const downloadAnchor = document.createElement('a');
+  downloadAnchor.setAttribute("href", dataStr);
+  downloadAnchor.setAttribute("download", "theme_template.json");
+  document.body.appendChild(downloadAnchor);
+  downloadAnchor.click();
+  downloadAnchor.remove();
+}
+
+function importTemplate(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      Object.assign(imageStore, imported);
+      updateProgressBar();
+      saveToLocalStorage(); 
+      updateLivePreview();
+      if(currentStep === 5) renderFinalCheck(); else {
+        if((currentStep === 2 || currentStep === 3) && bulkMode === 'bulk') switchBulkMode('bulk');
+        else selectGroup(currentGroupKey);
+      }
+      alert("テンプレートを復元しました！");
+    } catch (err) {
+      alert("JSONファイルのインポートに失敗しました。構造を確認してください。");
+    }
+  };
+  reader.readAsDataURL(file);
+  input.value = ''; 
+}
+
+init();
+
+let pieceEraseIndex = null;
+let pieceEraseStrokes = [];
+let pieceErasing = false;
+let pieceEraseImg = null;
+function openPieceEraser(index){
+  pieceEraseIndex = index;
+  pieceEraseStrokes = [];
+  const modal = document.getElementById('bulk-eraser-modal');
+  document.getElementById('bulk-eraser-title').innerText = '🧽 検出領域 #' + (index+1) + ' の消しゴム';
+  const img = new Image();
+  img.onload = function(){
+    pieceEraseImg = img;
+    const canvas = document.getElementById('bulk-eraser-canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    redrawPieceEraser();
+    modal.style.display = 'flex';
+  };
+  img.src = bulkPiecesData[index];
+}
+function redrawPieceEraser(){
+  const canvas = document.getElementById('bulk-eraser-canvas');
+  if(!canvas || !pieceEraseImg) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(pieceEraseImg,0,0);
+  drawEraseStrokes(ctx, pieceEraseStrokes, 0, 0);
+}
+function pieceErasePos(e){
+  const canvas = document.getElementById('bulk-eraser-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const pos = e.touches ? e.touches[0] : e;
+  return { x:(pos.clientX-rect.left)*(canvas.width/rect.width), y:(pos.clientY-rect.top)*(canvas.height/rect.height) };
+}
+function undoPieceErase(){
+  pieceEraseStrokes.pop();
+  redrawPieceEraser();
+}
+function closePieceEraser(apply){
+  const modal = document.getElementById('bulk-eraser-modal');
+  modal.style.display = 'none';
+  if(apply && pieceEraseIndex !== null && pieceEraseStrokes.length){
+    const box = bulkCropBoxes[pieceEraseIndex];
+    if(!bulkEraseStrokes[pieceEraseIndex]) bulkEraseStrokes[pieceEraseIndex] = [];
+    pieceEraseStrokes.forEach(st=>{
+      bulkEraseStrokes[pieceEraseIndex].push({ size: st.size, points: st.points.map(pt=>({ x: pt.x + box.x, y: pt.y + box.y })) });
+      bulkEraseHistory.push(pieceEraseIndex);
+    });
+    syncBulkPiece(pieceEraseIndex);
+    renderBulkOverlay();
+  }
+  pieceEraseIndex = null;
+  pieceEraseStrokes = [];
+}
+(function initPieceEraser(){
+  const canvas = document.getElementById('bulk-eraser-canvas');
+  if(!canvas) return;
+  const start = function(e){
+    if(pieceEraseIndex === null) return;
+    if(e.cancelable) e.preventDefault();
+    const sizeEl = document.getElementById('bulk-eraser-size2');
+    pieceEraseStrokes.push({ size: sizeEl ? +sizeEl.value : 18, points: [pieceErasePos(e)] });
+    pieceErasing = true;
+    redrawPieceEraser();
+  };
+  const move = function(e){
+    if(!pieceErasing) return;
+    if(e.cancelable) e.preventDefault();
+    const strokes = pieceEraseStrokes;
+    if(strokes.length) strokes[strokes.length-1].points.push(pieceErasePos(e));
+    redrawPieceEraser();
+  };
+  const end = function(){ pieceErasing = false; };
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('touchstart', start, { passive:false });
+  window.addEventListener('mousemove', move);
+  window.addEventListener('touchmove', move, { passive:false });
+  window.addEventListener('mouseup', end);
+  window.addEventListener('touchend', end);
+})();
+window.__themeGroups=function(){
+  return Object.keys(groups).map(k=>({key:k,label:groups[k].label,step:groups[k].step,done:groups[k].targets.every(t=>imageStore[t.file])}));
+};
+window.__themeReceive=function(dataUrl,dest){
+  lastLoadedFile=dataUrl;
+  if(dest==='__bulk2'||dest==='__bulk3'){
+    switchStep(dest==='__bulk2'?2:3);
+    switchBulkMode('bulk');
+  }else if(dest&&groups[dest]){
+    switchStep(groups[dest].step);
+    if(groups[dest].step===2||groups[dest].step===3)switchBulkMode('single');
+    selectGroup(dest);
+  }else if(!currentGroupKey){const k=Object.keys(groups)[0];if(k)selectGroup(k);}
+  else setupCropper(dataUrl);
+  const bimg=document.getElementById('bulk-source-img');
+  if(bimg){bimg.onload=function(){document.getElementById('bulk-drop-hint').style.display='none';document.getElementById('bulk-img-preview-wrap').style.display='block';document.getElementById('bulk-action-bar').style.display='flex';};bimg.src=dataUrl;}
+};
+
+window.animatePasscodeEntry=animatePasscodeEntry;window.applyBulkImagesToStore=applyBulkImagesToStore;window.autoAssignBulkInOrder=autoAssignBulkInOrder;window.changeBgMode=changeBgMode;window.clearAllData=clearAllData;window.downloadZip=downloadZip;window.duplicatePasscodeImage=duplicatePasscodeImage;window.exportTemplate=exportTemplate;window.generateDerivedImages=generateDerivedImages;window.handleBulkDrop=handleBulkDrop;window.handleBulkDropZoneClick=handleBulkDropZoneClick;window.handleBulkFileSelect=handleBulkFileSelect;window.handleDrop=handleDrop;window.handleDropZoneClick=handleDropZoneClick;window.handleFileSelect=handleFileSelect;window.importTemplate=importTemplate;window.onBgTalkColorChange=onBgTalkColorChange;window.onBgTalkSliderChange=onBgTalkSliderChange;window.processBulkSplit=processBulkSplit;window.selectTab=selectTab;window.setPasscodePlatform=setPasscodePlatform;window.setPasscodeState=setPasscodeState;window.showBulkSetup=showBulkSetup;window.switchBulkMode=switchBulkMode;window.switchStep=switchStep;window.toggleExtraIcon=toggleExtraIcon;window.togglePreviewPanel=togglePreviewPanel;window.toggleBulkEraser=toggleBulkEraser;window.undoBulkErase=undoBulkErase;window.openPieceEraser=openPieceEraser;window.undoPieceErase=undoPieceErase;window.closePieceEraser=closePieceEraser;
+})();</script>
+
+<script type="module">
+let bgSegmenter=null,bgResultBlob=null,bgBusy=false;
+let bgOriginalCanvas=null,bgEdgeBase=null,bgHistory=[],bgBrushMode='erase',bgDrawing=false,bgLastPos=null;
+let bgZoom=1,bgPan={x:0,y:0};
+const bgPointers=new Map();
+let bgPinch=null,bgPending=null,bgMousePan=null;
+const $id=id=>document.getElementById(id);
+function bgStatus(t){$id('bgStatus').textContent=t;}
+function bgProgress(p){
+  const wrap=$id('bgBarWrap'),bar=$id('bgBar');
+  if(p&&p.status==='progress'&&p.total){wrap.style.display='block';bar.style.width=Math.round(p.loaded/p.total*100)+'%';bgStatus('AIモデルを読み込んでるよ… '+Math.round(p.loaded/p.total*100)+'%（最初の1回だけ）');}
+  else if(p&&p.status==='ready'){bar.style.width='100%';setTimeout(()=>wrap.style.display='none',600);}
+}
+async function bgLoadModel(){
+  if(bgSegmenter)return;
+  bgStatus('AIを準備してるよ…');
+  const tf=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1');
+  tf.env.allowLocalModels=false;
+  tf.env.useBrowserCache=true;
+  let device='wasm';
+  try{
+    if(navigator.gpu&&await navigator.gpu.requestAdapter())device='webgpu';
+  }catch(e){}
+  bgSegmenter=await tf.pipeline('background-removal','briaai/RMBG-1.4',{device,progress_callback:bgProgress});
+}
+async function bgProcess(file){
+  if(!file||bgBusy)return;
+  bgBusy=true;
+  ['bgToPaint','bgToSlice','bgSave'].forEach(id=>$id(id).disabled=true);
+  const url=URL.createObjectURL(file);
+  $id('bgBefore').src=url;
+  try{
+    await bgLoadModel();
+    bgStatus('背景を消してるよ…');
+    const output=await bgSegmenter(url);
+    const rawImage=Array.isArray(output)?output[0]:output;
+    const canvas=$id('bgResult');
+    canvas.width=rawImage.width;canvas.height=rawImage.height;
+    const ctx=canvas.getContext('2d');
+    const data=new Uint8ClampedArray(rawImage.width*rawImage.height*4);
+    data.set(rawImage.data);
+    ctx.putImageData(new ImageData(data,rawImage.width,rawImage.height),0,0);
+    bgOriginalCanvas=document.createElement('canvas');
+    bgOriginalCanvas.width=canvas.width;bgOriginalCanvas.height=canvas.height;
+    const oimg=new Image();
+    await new Promise((res,rej)=>{oimg.onload=res;oimg.onerror=rej;oimg.src=url;});
+    bgOriginalCanvas.getContext('2d').drawImage(oimg,0,0,canvas.width,canvas.height);
+    bgEdgeBase=ctx.getImageData(0,0,canvas.width,canvas.height);
+    bgHistory=[];
+    $id('bgLow').value=60;$id('bgHigh').value=200;
+    $id('bgTools').style.display='block';
+    bgZoom=1;bgPan={x:0,y:0};bgApplyZoom();
+    const wrap=$id('bgResultWrap');
+    wrap.style.aspectRatio=canvas.width+' / '+canvas.height;
+    wrap.style.width='min(100%, calc(65vh * '+(canvas.width/canvas.height)+'))';
+    bgResultBlob=await new Promise(res=>canvas.toBlob(res,'image/png'));
+    ['bgToPaint','bgToSlice','bgSave'].forEach(id=>$id(id).disabled=false);
+    bgStatus('できたよ。ペイントや切り分けへ送れるよ。');
+  }catch(e){
+    console.error(e);
+    bgStatus('うまくいかなかったよ。通信環境を確認して、もう一度試してみてね。');
+  }
+  bgBusy=false;
+}
+$id('bgDrop').onclick=()=>$id('bgFile').click();
+$id('bgFile').onchange=e=>{bgProcess(e.target.files[0]);e.target.value='';};
+$id('bgDrop').ondragover=e=>e.preventDefault();
+$id('bgDrop').ondrop=e=>{e.preventDefault();bgProcess(e.dataTransfer.files[0]);};
+document.addEventListener('paste',e=>{
+  if(document.body.dataset.mode!=='bg')return;
+  const f=[...(e.clipboardData||{}).files||[]][0];
+  if(f)bgProcess(f);
+});
+document.querySelectorAll('[data-bgbg]').forEach(b=>b.onclick=()=>{$id('bgResultWrap').className=b.dataset.bgbg;});
+$id('bgSave').onclick=()=>{if(bgResultBlob&&window.__studioSaveBlob)window.__studioSaveBlob(bgResultBlob,'transparent.png');};
+$id('bgToPaint').onclick=()=>{
+  if(!bgResultBlob)return;
+  window.__bgSendToPaint(bgResultBlob);
+};
+$id('bgToSlice').onclick=async()=>{
+  if(!bgResultBlob)return;
+  await window.__bgSendToSlice(bgResultBlob);
+};
+
+async function bgSyncBlob(){
+  const canvas=$id('bgResult');
+  bgResultBlob=await new Promise(res=>canvas.toBlob(res,'image/png'));
+}
+function bgCanvasPos(e){
+  const canvas=$id('bgResult');
+  const rect=canvas.getBoundingClientRect();
+  return {x:(e.clientX-rect.left)*(canvas.width/rect.width),y:(e.clientY-rect.top)*(canvas.height/rect.height)};
+}
+function bgPaintAt(x,y){
+  const canvas=$id('bgResult');
+  const ctx=canvas.getContext('2d');
+  const radius=(+$id('bgBrushSize').value)/2;
+  ctx.save();
+  if(bgBrushMode==='erase'){
+    ctx.globalCompositeOperation='destination-out';
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+  }else if(bgOriginalCanvas){
+    ctx.globalCompositeOperation='source-over';
+    ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(bgOriginalCanvas,0,0);
+  }
+  ctx.restore();
+}
+function bgPaintLine(from,to){
+  const dist=Math.hypot(to.x-from.x,to.y-from.y);
+  const step=Math.max(1,(+$id('bgBrushSize').value)/4);
+  const steps=Math.max(1,Math.ceil(dist/step));
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    bgPaintAt(from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t);
+  }
+}
+const bgCanvasEl=$id('bgResult');
+const bgWrapEl=$id('bgResultWrap');
+function bgApplyZoom(){
+  bgCanvasEl.style.transform='translate('+bgPan.x+'px,'+bgPan.y+'px) scale('+bgZoom+')';
+  $id('bgZoomReset').textContent=Math.round(bgZoom*100)+'%';
+}
+function bgSetZoom(newZoom,centerClient){
+  const rect=bgWrapEl.getBoundingClientRect();
+  const cx=centerClient?centerClient.x-rect.left:rect.width/2;
+  const cy=centerClient?centerClient.y-rect.top:rect.height/2;
+  const clamped=Math.min(5,Math.max(1,newZoom));
+  const contentX=(cx-bgPan.x)/bgZoom;
+  const contentY=(cy-bgPan.y)/bgZoom;
+  bgZoom=clamped;
+  bgPan={x:cx-contentX*bgZoom,y:cy-contentY*bgZoom};
+  if(bgZoom===1)bgPan={x:0,y:0};
+  bgApplyZoom();
+}
+$id('bgZoomIn').onclick=()=>bgSetZoom(bgZoom+0.5);
+$id('bgZoomOut').onclick=()=>bgSetZoom(bgZoom-0.5);
+$id('bgZoomReset').onclick=()=>{bgZoom=1;bgPan={x:0,y:0};bgApplyZoom();};
+bgWrapEl.addEventListener('wheel',e=>{
+  if(!bgEdgeBase)return;
+  e.preventDefault();
+  bgSetZoom(bgZoom*(e.deltaY<0?1.1:0.9),{x:e.clientX,y:e.clientY});
+},{passive:false});
+function bgCommitPending(pointerId){
+  if(!bgPending||bgPending.pointerId!==pointerId)return;
+  clearTimeout(bgPending.timeoutId);
+  bgPending=null;
+  if(bgPointers.size!==1||!bgPointers.has(pointerId))return;
+  const raw=bgPointers.get(pointerId);
+  const ctx=bgCanvasEl.getContext('2d');
+  bgHistory.push(ctx.getImageData(0,0,bgCanvasEl.width,bgCanvasEl.height));
+  if(bgHistory.length>15)bgHistory.shift();
+  bgDrawing=true;
+  bgLastPos=bgCanvasPos({clientX:raw.x,clientY:raw.y});
+  bgPaintAt(bgLastPos.x,bgLastPos.y);
+}
+bgCanvasEl.addEventListener('pointerdown',e=>{
+  if(!bgEdgeBase)return;
+  e.preventDefault();
+  bgCanvasEl.setPointerCapture(e.pointerId);
+  if(e.pointerType==='mouse'&&(e.button===1||e.altKey)){
+    bgMousePan={start:{x:e.clientX,y:e.clientY},pan:{...bgPan}};
+    return;
+  }
+  bgPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(bgPointers.size===2){
+    if(bgPending){clearTimeout(bgPending.timeoutId);bgPending=null;}
+    bgDrawing=false;bgLastPos=null;
+    const pts=[...bgPointers.values()];
+    bgPinch={dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),zoom:bgZoom,
+      mid:{x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2},pan:{...bgPan}};
+    return;
+  }
+  if(e.pointerType==='mouse'){
+    bgPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    bgPending={pointerId:e.pointerId,timeoutId:0,downPos:{x:e.clientX,y:e.clientY}};
+    bgCommitPending(e.pointerId);
+    return;
+  }
+  const downPos={x:e.clientX,y:e.clientY};
+  const timeoutId=setTimeout(()=>bgCommitPending(e.pointerId),120);
+  bgPending={pointerId:e.pointerId,timeoutId,downPos};
+});
+bgCanvasEl.addEventListener('pointermove',e=>{
+  if(bgMousePan){
+    bgPan={x:bgMousePan.pan.x+(e.clientX-bgMousePan.start.x),y:bgMousePan.pan.y+(e.clientY-bgMousePan.start.y)};
+    bgApplyZoom();
+    return;
+  }
+  if(!bgPointers.has(e.pointerId))return;
+  bgPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(bgPinch&&bgPointers.size===2){
+    const pts=[...bgPointers.values()];
+    const dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    const mid={x:(pts[0].x+pts[1].x)/2,y:(pts[0].y+pts[1].y)/2};
+    const rect=bgWrapEl.getBoundingClientRect();
+    const newZoom=Math.min(5,Math.max(1,bgPinch.zoom*(dist/bgPinch.dist)));
+    const contentX=((bgPinch.mid.x-rect.left)-bgPinch.pan.x)/bgPinch.zoom;
+    const contentY=((bgPinch.mid.y-rect.top)-bgPinch.pan.y)/bgPinch.zoom;
+    bgZoom=newZoom;
+    bgPan={x:(mid.x-rect.left)-contentX*bgZoom,y:(mid.y-rect.top)-contentY*bgZoom};
+    if(bgZoom===1)bgPan={x:0,y:0};
+    bgApplyZoom();
+    return;
+  }
+  if(bgPending&&bgPending.pointerId===e.pointerId){
+    if(Math.hypot(e.clientX-bgPending.downPos.x,e.clientY-bgPending.downPos.y)>=8){
+      bgCommitPending(e.pointerId);
+    }else return;
+  }
+  if(!bgDrawing)return;
+  const pos=bgCanvasPos(e);
+  bgPaintLine(bgLastPos,pos);
+  bgLastPos=pos;
+});
+async function bgEndPointer(e){
+  if(bgMousePan){bgMousePan=null;return;}
+  const wasPending=bgPending&&bgPending.pointerId===e.pointerId;
+  if(wasPending){
+    clearTimeout(bgPending.timeoutId);
+    bgPending=null;
+    if(bgPointers.size===1){
+      bgPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      bgPending={pointerId:e.pointerId,timeoutId:0,downPos:{x:e.clientX,y:e.clientY}};
+      bgCommitPending(e.pointerId);
+    }
+  }
+  bgPointers.delete(e.pointerId);
+  if(bgPointers.size<2)bgPinch=null;
+  if(bgDrawing&&bgPointers.size===0){
+    bgDrawing=false;
+    const ctx=bgCanvasEl.getContext('2d');
+    bgEdgeBase=ctx.getImageData(0,0,bgCanvasEl.width,bgCanvasEl.height);
+  $id('bgLow').value=60;$id('bgHigh').value=200;
+    await bgSyncBlob();
+  }
+}
+bgCanvasEl.addEventListener('pointerup',bgEndPointer);
+bgCanvasEl.addEventListener('pointercancel',bgEndPointer);
+$id('bgBrushErase').onclick=()=>{bgBrushMode='erase';$id('bgBrushErase').classList.add('on');$id('bgBrushRestore').classList.remove('on');};
+$id('bgBrushRestore').onclick=()=>{bgBrushMode='restore';$id('bgBrushRestore').classList.add('on');$id('bgBrushErase').classList.remove('on');};
+$id('bgUndo').onclick=async()=>{
+  const last=bgHistory.pop();
+  if(!last)return;
+  const ctx=bgCanvasEl.getContext('2d');
+  ctx.putImageData(last,0,0);
+  bgEdgeBase=ctx.getImageData(0,0,bgCanvasEl.width,bgCanvasEl.height);
+  $id('bgLow').value=60;$id('bgHigh').value=200;
+  await bgSyncBlob();
+};
+function bgApplyEdge(){
+  if(!bgEdgeBase)return;
+  let low=+$id('bgLow').value,high=+$id('bgHigh').value;
+  if(low>=high){if(document.activeElement===$id('bgLow')){high=low+1;$id('bgHigh').value=high;}else{low=high-1;$id('bgLow').value=low;}}
+  const data=new Uint8ClampedArray(bgEdgeBase.data);
+  for(let i=3;i<data.length;i+=4){
+    const a=data[i];
+    if(a<low)data[i]=0;
+    else if(a>high)data[i]=255;
+  }
+  const ctx=bgCanvasEl.getContext('2d');
+  ctx.putImageData(new ImageData(data,bgCanvasEl.width,bgCanvasEl.height),0,0);
+  bgSyncBlob();
+}
+$id('bgLow').addEventListener('input',bgApplyEdge);
+$id('bgHigh').addEventListener('input',bgApplyEdge);
+$id('bgEdgeReset').onclick=()=>{$id('bgLow').value=60;$id('bgHigh').value=200;bgApplyEdge();};
+</script>
+
+
 <script>
 // ===== スタジオ連携（ペイント ⇄ 切り分け） =====
+window.__studioSaveBlob=(typeof saveBlob==='function')?saveBlob:null;
 function setAppMode(m){
   document.body.dataset.mode=m;
+  document.getElementById('coverApp').style.display=m==='cover'?'':'none';
   document.getElementById('paintApp').style.display=m==='paint'?'':'none';
   document.getElementById('sliceApp').style.display=m==='slice'?'flex':'none';
+  document.getElementById('themeApp').style.display=m==='theme'?'':'none';
+  document.getElementById('bgApp').style.display=m==='bg'?'':'none';
+  document.getElementById('tabCover').classList.toggle('on',m==='cover');
   document.getElementById('tabPaint').classList.toggle('on',m==='paint');
   document.getElementById('tabSlice').classList.toggle('on',m==='slice');
+  document.getElementById('tabTheme').classList.toggle('on',m==='theme');
+  document.getElementById('tabBg').classList.toggle('on',m==='bg');
   updateStudioStatus();
 }
 window.setAppMode=setAppMode;
+document.getElementById('tabCover').onclick=()=>setAppMode('cover');
+document.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>setAppMode(el.dataset.go));
 document.getElementById('tabPaint').onclick=()=>setAppMode('paint');
 document.getElementById('tabSlice').onclick=()=>setAppMode('slice');
+document.getElementById('tabTheme').onclick=()=>setAppMode('theme');
+document.getElementById('tabBg').onclick=()=>setAppMode('bg');
 const studioModeSel=document.getElementById('studioMode');
 let modeChosen=false;
 const markModeChosen=()=>{modeChosen=true;studioModeSel.classList.remove('attn')};
@@ -2334,7 +4968,10 @@ $('msg').textContent='作り始める前に、上の「作るもの」で絵文�
 function updateStudioStatus(){
   const act=globalOrder.filter(i=>!i.excluded).length;
   const modeName={emoji:'絵文字',stamp:'スタンプ',mini:'超小さい',custom:'カスタム'}[editMode]||editMode;
-  document.getElementById('studioStatus').textContent=
+  const st=document.getElementById('studioStatus');
+  const m=document.body.dataset.mode;
+  st.style.display=(m==='paint'||m==='slice')?'':'none';
+  st.textContent=
     projects.length?`切り分け：${modeName}・シート${projects.length}枚・採用${act}個／全${globalOrder.length}個`:`切り分け：${modeName}・シートはまだ0枚`;
 }
 window.updateStudioStatus=updateStudioStatus;
@@ -2403,6 +5040,59 @@ async function sendToSlice(){
     ?`シートを追加したけど、検出は${n}個だけだよ。背景が透過できているか確認してね（合計${act}個）`
     :`シート${projects.length}枚目を追加：${n}個検出、合計${act}個だよ。送ったレイヤーは非表示にしたよ。次のシートはペイントに戻って新しい画像を取り込んでね`);
 }
+window.__bgSendToPaint=function(blob){
+  importImg(new File([blob],'transparent.png',{type:'image/png'}));
+  setAppMode('paint');
+  studioToast('透過した画像をペイントへ送ったよ。大きさを調整して確定してね');
+};
+window.__bgSendToSlice=async function(blob){
+  if(!modeChosen){
+    const modeName={emoji:'絵文字',stamp:'スタンプ',mini:'超小さい',custom:'カスタム'}[editMode]||editMode;
+    if(!confirm('「作るもの」は今『'+modeName+'』になってるよ。このままで切り分けに送る？\n違うときはキャンセルして、上の「作るもの」で選び直してね。'))return;
+    markModeChosen();
+  }
+  const dataUrl=await blobToDataUrl(blob);
+  const img=await loadImageFromSrc(dataUrl);
+  const n=addSheetImage(img,'背景透過.png');
+  setAppMode('slice');
+  studioToast('透過した画像を切り分けへ送ったよ（'+n+'個検出）');
+};
+function studioToast(msg){const t=document.getElementById('studioToast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',6000);}
+async function sendToTheme(dest,label){
+  const blob=await pngBlob();
+  const dataUrl=await blobToDataUrl(blob);
+  if(window.__themeReceive)window.__themeReceive(dataUrl,dest);
+  push();
+  layers.forEach(l=>l.v=false);
+  sel=null;fl=null;
+  ui();render();
+  setAppMode('theme');
+  studioToast('「'+label+'」へ送ったよ。切り抜きを確認して生成してね。送ったレイヤーは非表示にしたよ');
+}
+function openThemeMenu(){
+  const menu=document.getElementById('themeMenu');
+  if(menu.style.display==='block'){menu.style.display='none';return;}
+  const stepNames={1:'1. メイン画像',2:'2. メニューボタン',3:'3. パスコード',4:'4. プロフ＆背景'};
+  let html='<div class="tmHead">👗 送り先を選んでね</div>';
+  html+='<button data-dest="__bulk2" data-label="シート一括割当（メニュー）"><span>✨ シート一括割当（メニュー）</span></button>';
+  html+='<button data-dest="__bulk3" data-label="シート一括割当（パスコード）"><span>✨ シート一括割当（パスコード）</span></button>';
+  let curStep=0;
+  (window.__themeGroups?window.__themeGroups():[]).forEach(g=>{
+    if(g.step!==curStep){curStep=g.step;html+='<div class="tmHead">'+stepNames[g.step]+'</div>';}
+    html+='<button data-dest="'+g.key+'" data-label="'+g.label+'"><span>'+g.label+'</span>'+(g.done?'<span class="tmDone">✓ 完了</span>':'')+'</button>';
+  });
+  menu.innerHTML=html;
+  const r=document.getElementById('qsendTheme').getBoundingClientRect();
+  menu.style.left=Math.max(8,Math.min(r.left,window.innerWidth-300))+'px';
+  menu.style.top=(r.bottom+6)+'px';
+  menu.style.display='block';
+  menu.querySelectorAll('button').forEach(b=>b.onclick=()=>{menu.style.display='none';sendToTheme(b.dataset.dest,b.dataset.label);});
+}
+document.getElementById('qsendTheme').onclick=openThemeMenu;
+document.addEventListener('click',e=>{
+  const menu=document.getElementById('themeMenu');
+  if(menu.style.display==='block'&&!menu.contains(e.target)&&e.target.id!=='qsendTheme')menu.style.display='none';
+});
 document.getElementById('qsend').onclick=sendToSlice;
 document.getElementById('sendSlice2').onclick=sendToSlice;
 
@@ -2473,7 +5163,7 @@ async function editSheetInPaint(projId){
   ui();setTool('brush');render();
   document.getElementById('qreturn').style.display='flex';
   document.getElementById('qreturnCancel').style.display='flex';
-  document.getElementById('qsend').style.display='none';
+  document.getElementById('qsend').style.display='none';document.getElementById('qsendTheme').style.display='none';
   setAppMode('paint');
   $('msg').textContent='切り分け前のシートを直してね。画像を一から読み込み直すときは「画像」ボタンからどうぞ（シートと入れ替わるよ）。終わったら上の「切り分けに戻す」を押してね。';
 }
@@ -2508,7 +5198,7 @@ function restorePaint(){
   ui();setTool(tool||'brush');render();
   document.getElementById('qreturn').style.display='none';
   document.getElementById('qreturnCancel').style.display='none';
-  document.getElementById('qsend').style.display='flex';
+  document.getElementById('qsend').style.display='flex';document.getElementById('qsendTheme').style.display='flex';
 }
 document.getElementById('qreturn').onclick=async()=>{
   const proj=projects.find(p=>p.id===editingSheetId);
@@ -2567,6 +5257,6 @@ const studioBarEl=document.getElementById('studioBar');
 const syncBarH=()=>document.documentElement.style.setProperty('--barH',studioBarEl.offsetHeight+'px');
 syncBarH();addEventListener('resize',syncBarH);
 if(window.ResizeObserver)new ResizeObserver(syncBarH).observe(studioBarEl);
-setAppMode('paint');
+setAppMode('cover');
 </script>
 </body></html>
